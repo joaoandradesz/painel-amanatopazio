@@ -107,6 +107,12 @@ def coleta(HOJE):
             a=cfg["ancora"].get(nome,0.0)
             contas.append({"n":nome,"ini":R2(a),"mov":R2(mv),"hoje":R2(a+mv),"naoconc":nc,"previsto":pv})
         itens=[];atr=[];desfecho={}
+        # Joao, 30/11/2026: itens da fatura Bradesco de out/26 que tambem tem titulo proprio no
+        # Omie. A fatura (5308283257) ja saiu do banco; estes ficam em aberto para sempre, presos
+        # a NF-e ou a mes publicado, e nao podem aparecer de novo como divida.
+        DOBRA_FATURA={5322524441,5321612003,5321622276,5321630094,5321645548,5321646232,5321651402,
+                      5321662192,5315678472,5299845189,5299844396,5303131116,5305183565,5305193595,
+                      5307521773,5307782002}
         for lado,ep,cn,raiz in (("receber","financas/contareceber","ListarContasReceber","conta_receber_cadastro"),
                                 ("pagar","financas/contapagar","ListarContasPagar","conta_pagar_cadastro")):
             for t in titulos(emp,ep,cn,raiz):
@@ -115,6 +121,7 @@ def coleta(HOJE):
                 try: d=dt(v)
                 except Exception: continue
                 st=(t.get("status_titulo") or "").upper()
+                if t.get("codigo_lancamento_omie") in DOBRA_FATURA: continue
                 if st in ("PAGO","RECEBIDO","CANCELADO"):
                     # guardamos o desfecho para o de-para previsto x realizado
                     desfecho[t.get("codigo_lancamento_omie")]={"st":st.title(),"v":R2(t.get("valor_documento")),"d":v,
