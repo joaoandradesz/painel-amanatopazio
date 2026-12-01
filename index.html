@@ -2003,7 +2003,7 @@ function pdocTs(){
 }
 function pdocBuild(){
   const doc=document.getElementById('pdoc'); if(!doc) return;
-  const TS=pdocTs(), ENT=clabel(), PER=isT()?rangeTxt(MS()):mesLongo(MES);
+  let TS=pdocTs(), ENT=clabel(), PER=isT()?rangeTxt(MS()):mesLongo(MES);
   const TIT=CUR==='consol'?'Grupo <b>Amana + Topázio</b>'
     :(CUR==='amana'?'Amana <b>Empreendimentos Turísticos</b>':'Pousada <b>Topázio</b>');
   doc.innerHTML='';
@@ -2051,28 +2051,68 @@ function pdocBuild(){
         b=page(tit,sub+' (continuação)'); t=molde(); b.appendChild(t);
         t.tBodies[0].appendChild(r.cloneNode(true)); n=1; } });
   }
+  /* DRE e DFC do mes em DUAS colunas por folha (padrao do Joao, 01/12/2026):
+     enche a coluna da esquerda, depois a da direita, depois vira a folha */
+  if(!document.getElementById('pdoc2css')) document.head.insertAdjacentHTML('beforeend',
+    '<style id="pdoc2css">.pdoc2{display:flex;gap:7mm;align-items:flex-start}.pdoc2>div{flex:1 1 0;min-width:0}.pdoc2 table{width:100%}</style>');
+  function tabela2(src,tit,sub){
+    if(!src) return;
+    const tbl=src.matches('table')?src:src.querySelector('table'); if(!tbl||!tbl.tBodies[0]) return;
+    const rows=[...tbl.tBodies[0].rows];
+    const molde=()=>{ const t=tbl.cloneNode(false); if(tbl.tHead) t.appendChild(tbl.tHead.cloneNode(true));
+      [...tbl.querySelectorAll('colgroup')].forEach(c=>t.appendChild(c.cloneNode(true)));
+      t.appendChild(document.createElement('tbody')); return t; };
+    let b,cols,ci,cont=false;
+    const nova=()=>{ b=page(tit,sub+(cont?' (continuação)':'')); cont=true;
+      const w=document.createElement('div'); w.className='pdoc2'; b.appendChild(w);
+      cols=[0,1].map(()=>{const c=document.createElement('div'); w.appendChild(c); const t=molde(); c.appendChild(t); return t;}); ci=0; };
+    nova(); let n=0;
+    /* categorias abertas (sem os lancamentos nem as contas do saldo): e o detalhe
+       que enche as duas colunas */
+    const abre=r=>{const c=r.cloneNode(true);
+      if(!/x-detail|x-saldosub|x-saldocc/.test(c.className)){['gh','hg','hc','hs'].forEach(k=>c.classList.remove(k)); if(c.querySelector('.xcar,.car')||/lvl|x-comp/.test(c.className)) c.classList.add('open');}
+      return c;};
+    rows.forEach(r=>{ cols[ci].tBodies[0].appendChild(abre(r)); n++;
+      if(!cabe(b)&&n>1){ cols[ci].tBodies[0].removeChild(cols[ci].tBodies[0].lastChild);
+        if(ci===0) ci=1; else nova();
+        cols[ci].tBodies[0].appendChild(abre(r)); n=1; } });
+    if(!cols[1].tBodies[0].rows.length) cols[1].parentElement.style.visibility='hidden';
+  }
   const cl=sel=>{const e=document.querySelector(sel); return e?e.cloneNode(true):null;};
   const viz=sel=>{const e=document.querySelector(sel);
     return e&&e.offsetParent!==null&&e.innerHTML.trim()?e.cloneNode(true):null;};
 
   bloco('Resumo do período','Os números do período em um olhar',[cl('#kpis')]);
-  bloco('Ponte do caixa','Saldo inicial → entradas → saídas → saldo final',[cl('.waterfall')]);
   tabela(document.getElementById('rsm'),'Indicadores mês a mês','Receita, estrutura de custo, EBITDA e resultado, com análise vertical');
-  tabela(document.querySelector('#dreMatrix table')||document.querySelector('.xtbl.dre'),
+  tabela2(document.querySelector('.xtbl.dre')||document.querySelector('#dreMatrix table'),
          'DRE por categoria','Resultado por competência, pela data de emissão dos documentos');
-  tabela(document.querySelector('#fcMatrix table')||document.querySelector('.xtbl.fc'),
+  tabela2(document.querySelector('.xtbl.fc')||document.querySelector('#fcMatrix table'),
          'Fluxo de caixa por categoria','Movimentação bancária conferida conta a conta contra os extratos');
   bloco('Composição das saídas','Todas as saídas do período, agrupadas',[cl('.pz-grid')]);
   bloco('Desempenho comercial','Ocupação, ticket e RevPar · Pousada Topázio',[cl('#com-kpis'),cl('#com-tab')]);
-  bloco('Cancelamento por canal','Reservas canceladas por canal de venda',
+  if(document.querySelector('#cc-tab table'))
+    bloco('Cancelamento por canal','Reservas canceladas por canal de venda',
         [(()=>{const p=document.createElement('p');p.className='repnote';
                 p.innerHTML=(document.getElementById('cc-resumo')||{}).innerHTML||'';return p.innerHTML?p:null;})(),
          cl('#cc-tab')]);
+  /* mes a mes do ano, como no modelo de 28/11: o painel re-renderiza no total e
+     volta. As copias ja montadas tem os mesmos id/classe da tela -- ficam fora
+     do DOM enquanto isso, senao o render escreve nelas. */
+  if(!isT()){
+    const m0=MES, ph=document.createComment('pdoc'); doc.replaceWith(ph);
+    setMonth(TOT()); PER=rangeTxt(MS());
+    const q=s=>{const e=document.querySelector(s); return e?e.cloneNode(true):null;};
+    const dreA=q('#dreMatrix table')||q('.xtbl.dre'), fcA=q('#fcMatrix table')||q('.xtbl.fc');
+    setMonth(m0); ph.replaceWith(doc);
+    bloco('DRE por categoria','Resultado por competência, mês a mês',[dreA]);
+    bloco('Fluxo de caixa por categoria','Movimentação bancária mês a mês',[fcA]);
+    PER=mesLongo(MES);
+  }
+  /* orcado por ultimo (Tiago, 27/11) */
   const orc=viz('#orcBody');
   if(orc){ const t=orc.querySelector('table'); const cards=orc.querySelector('.orc-cards');
     if(cards) bloco('Orçado × realizado','Orçamento da pousada confrontado com o realizado',[cards]);
     if(t) tabela(t,'Orçado × realizado','Linha a linha, no plano de contas gerencial'); }
-
   /* trava: se algum bloco ainda passar da pagina, reduz ate caber em vez de cortar */
   [...doc.querySelectorAll('.pg-b')].forEach(b=>{
     if(b.scrollHeight<=b.clientHeight+1) return;
