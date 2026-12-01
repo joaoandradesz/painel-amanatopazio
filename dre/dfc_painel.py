@@ -39,6 +39,8 @@ RENOMES={
  "amana":{"Pontuação - Equipe e Diretoria":"Variável",   # 2.02.97, nome do Omie desde out/2026
           "ISS | Permanência":"ISS"},
  "topazio":{"Premiação - equipe":"Pontuação e Premiação",
+          "Adiantamento de hospedagem":"Adiantamento de Hospedagem",   # minuscula no Omie em nov/26
+          "Serviços extras":"Serviços Extras",
           "Devolução de pagamento indevido / a maior":"Devolução de Pagamento Indevido / A maior",
           "Insumos café da manhã":"Insumos Café da Manhã",
           "Insumos itens para revenda":"Insumos para revenda",

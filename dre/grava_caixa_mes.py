@@ -46,7 +46,13 @@ DOC={"10":{
  # SEM EXTRATO de 31/10: o saldo e o do Omie. A diferenca para o publicado em setembro
  # (3.521,49) e rendimento de setembro lancado no Omie depois do fechamento de 27/10.
  ("amana","Santander - CDB DI PJ"):(318184.84,"SEM EXTRATO DE 31/10 — saldo do Omie; inclui 3.521,49 de rendimento de setembro lançado depois do fechamento"),
-}}[M]
+}}.get(M,{})  # mes sem extrato de investimentos: aplicacao fica com o Omie e sai como SEM DOCUMENTO
+# categoria que aparece pela primeira vez no caixa e nao tem par na DRE publicada
+# (as duas primeiras sao "sem DRE" no Omie): grupo do DFC escolhido aqui, nov/26
+POS_MANUAL={"13º salário":("despesas","2.3 Despesas com Pessoal"),
+            "Empréstimo de Sócio":("despesas","3.0 Empréstimos e financiamentos"),
+            "Adiantamento de distribuição de lucros":("despesas","3.1 Distribuição de lucros"),
+            "Transportes SCS":("despesas","2.3 Despesas com Pessoal")}
 SEM_EXTRATO={k for k,v in DOC.items() if v[1].startswith("SEM EXTRATO")}
 IC_NOME={"amana":"POUSADA TOPAZIO","topazio":"AMANA EMPREENDIMENTOS"}
 PRE={"amana":"Amana · ","topazio":"Topázio · "}
@@ -149,6 +155,7 @@ def canon(x): return json.dumps(x,ensure_ascii=False,sort_keys=True)
 def main():
     s,a,b,D=carrega(PAINEL+"index.html"); D0=copy.deepcopy(D)
     global POS_DFC; POS_DFC=pos_dfc(D)
+    for c,g in POS_MANUAL.items(): POS_DFC.setdefault(c,g)
     meses=[str(x) for x in D["months"]]; m25=[str(x) for x in D["months_25"]]
     assert M not in meses, "mes %s ja esta no caixa do painel"%M
     ant=meses[-1]
