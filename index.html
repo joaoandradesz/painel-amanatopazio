@@ -723,6 +723,14 @@ td.av.neg,i.avin.neg{color:#C0392B}
 .pdoc .pg-b .kpi-row{display:grid!important;grid-template-columns:repeat(4,1fr);gap:5mm;margin:0 0 4mm!important}
 .pdoc .pg-b .grid2{display:grid!important;grid-template-columns:1fr 1fr;gap:6mm}
 .pdoc .pg-b button,.pdoc .pg-b .cc-bt,.pdoc .pg-b .orc-sw,.pdoc .pg-b .rep-switch{display:none!important}
+/* orcado x realizado no PDF (02/12/2026): AV em 0,85em cinza, valores com algarismos de largura fixa, colunas alinhadas */
+.pdoc table.orc{table-layout:fixed;width:100%}
+.pdoc table.orc td,.pdoc table.orc th{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pdoc table.orc td.l,.pdoc table.orc th.l{text-align:left;width:28%;overflow:hidden;text-overflow:ellipsis}
+.pdoc table.orc td.av,.pdoc table.orc th.av{width:7%}
+.pdoc table.orc td.av .pc{font-size:.85em!important;color:#6B7280!important;font-weight:400!important}
+.pdoc table.orc tr.tot td.av .pc,.pdoc table.orc tfoot td.av .pc{font-weight:700!important}
+
 /* DRE e DFC do mes em duas colunas (02/12/2026, Tiago: "PDF desconfigurado").
    Na tela as linhas usam px fixos (12px, 11,5px) que no PDF, com a tabela a 8,4px,
    saiam maiores que o proprio valor; e o padding unico apagava o recuo por nivel.
@@ -2169,8 +2177,9 @@ function pdocBuild(){
   /* orcado por ultimo (Tiago, 27/11) */
   const orc=viz('#orcBody');
   if(orc){ const t=orc.querySelector('table'); const cards=orc.querySelector('.orc-cards');
-    if(cards) bloco('Orçado × realizado','Orçamento da pousada confrontado com o realizado',[cards]);
-    if(t) tabela(t,'Orçado × realizado','Linha a linha, no plano de contas gerencial'); }
+    /* uma folha so (Joao, 02/12/2026): cartoes + tabela juntos; a trava abaixo reduz ate caber */
+    const b=page('Orçado × realizado','Orçamento da pousada confrontado com o realizado, linha a linha no plano de contas gerencial');
+    if(cards) b.appendChild(cards); if(t) b.appendChild(t.cloneNode(true)); }
   /* trava: se algum bloco ainda passar da pagina, reduz ate caber em vez de cortar */
   [...doc.querySelectorAll('.pg-b')].forEach(b=>{
     if(b.scrollHeight<=b.clientHeight+1) return;
