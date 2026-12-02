@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Coleta do dashboard de caixa: saldo por conta, titulos em aberto dos
-proximos 15 dias e cobertura, para Amana, Topazio e consolidado."""
+"""Coleta do dashboard de caixa: saldo por conta, titulos em aberto a vencer
+nos proximos 365 dias e cobertura, para Amana, Topazio e consolidado."""
 import sys,os,json,datetime,collections
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from omie_api import call
@@ -55,7 +55,11 @@ def titulos(emp,ep,cn,raiz):
         p+=1
     return out
 
-HORIZONTE=90   # dias de titulos carregados; a tela filtra dentro disso
+# Joao, 02/12/2026: caixa futuro de 365 dias (era 90; o Tiago pediu 100%, o Joao limitou a um ano).
+# Vencimento alem de 10 anos e erro de digitacao (em 02/12/2026: GetNet R$ 3,33 em 25/03/2202) --
+# vai para "fora", listado na tela para corrigir no Omie, fora do saldo.
+HORIZONTE=365   # dias de titulos carregados; a tela filtra dentro disso
+ERRO_DATA=3650  # acima disso o vencimento e erro de data
 
 def agenda_getnet(emp,cc,HOJE,FIM,itens):
     """Previsto da GetNet que NAO e titulo: 'Previsao de Reservas' e parcela de
@@ -87,7 +91,7 @@ def coleta(HOJE):
     # (26/11/2026: novembro sem os resgates da ContaMax). Titulos seguem de HOJE.
     _c=os.environ.get("CORTE_SALDO")
     CORTE=min(HOJE,datetime.datetime.strptime(_c,"%d/%m/%Y").date()) if _c else HOJE
-    out={"corte":CORTE.strftime("%d/%m/%Y") if CORTE<HOJE else None,"hoje":HOJE.strftime("%d/%m/%Y"),"fim":FIM.strftime("%d/%m/%Y"),"horizonte":HORIZONTE,
+    out={"corte":CORTE.strftime("%d/%m/%Y") if CORTE<HOJE else None,"hoje":HOJE.strftime("%d/%m/%Y"),"fim":None,"horizonte":None,
          "ancora":ANCORA_DATA.strftime("%d/%m/%Y"),
          "gerado":datetime.datetime.now().strftime("%d/%m/%Y às %H:%M"),"ents":{}}
     for emp,cfg in EMP.items():
@@ -106,7 +110,7 @@ def coleta(HOJE):
             pv=sum(1 for x in L if sit(x)=="Previsto")
             a=cfg["ancora"].get(nome,0.0)
             contas.append({"n":nome,"ini":R2(a),"mov":R2(mv),"hoje":R2(a+mv),"naoconc":nc,"previsto":pv})
-        itens=[];atr=[];desfecho={}
+        itens=[];atr=[];fora=[];desfecho={}
         # Joao, 30/11/2026: itens da fatura Bradesco de out/26 que tambem tem titulo proprio no
         # Omie. A fatura (5308283257) ja saiu do banco; estes ficam em aberto para sempre, presos
         # a NF-e ou a mes publicado, e nao podem aparecer de novo como divida.
@@ -133,18 +137,22 @@ def coleta(HOJE):
                      "v":R2(t.get("valor_documento")),"doc":(t.get("numero_documento") or "").strip(),
                      "st":st.title()}
                 if HOJE<=d<=FIM: itens.append(reg)
+                elif d>HOJE+datetime.timedelta(days=ERRO_DATA): fora.append(reg)
                 elif d<HOJE: atr.append(reg)
         g=call(emp,"financas/extrato","ListarExtrato",
                {"nCodCC":cfg["getnet"],"dPeriodoInicial":HOJE.strftime("%d/%m/%Y"),"dPeriodoFinal":FIM.strftime("%d/%m/%Y")})
         pv=[x for x in (g.get("listaMovimentos") or []) if (x.get("cSituacao") or "")=="Previsto"]
-        out["ents"][emp]={"nome":cfg["nome"],"contas":contas,"itens":itens,"desfecho":desfecho,
+        out["ents"][emp]={"nome":cfg["nome"],"contas":contas,"itens":itens,"desfecho":desfecho,"fora":fora,
             "agenda":agenda_getnet(emp,cfg["getnet"],HOJE,FIM,itens),
             "atrasados":{"n":len(atr),"receber":R2(sum(x["v"] for x in atr if x["lado"]=="receber")),
                          "pagar":R2(sum(x["v"] for x in atr if x["lado"]=="pagar")),
-                         "ids":[x["id"] for x in atr]},
+                         "ids":[x["id"] for x in atr],"lista":atr},
             "getnet":{"n":len(pv),"bruto":R2(sum(x["nValorDocumento"] for x in pv if x["nValorDocumento"]>0)),
                       "taxa":R2(sum(x["nValorDocumento"] for x in pv if x["nValorDocumento"]<0))}}
-        print("  %-8s contas %d | titulos na janela %d | atrasados %d"%(emp,len(contas),len(itens),len(atr)))
+        print("  %-8s contas %d | titulos em aberto em 365 dias %d | atrasados %d"%(emp,len(contas),len(itens),len(atr)))
+    ult=max([dt(i["d"]) for x in out["ents"].values() for i in x["itens"]+x["agenda"]]+[HOJE])
+    out["fim"]=ult.strftime("%d/%m/%Y"); out["horizonte"]=(ult-HOJE).days
+    print("  ultimo vencimento dentro do horizonte: %s (%d dias)"%(out["fim"],out["horizonte"]))
     return out
 
 if __name__=="__main__":

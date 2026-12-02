@@ -1,0 +1,15 @@
+{
+  "_leia": "A receber de OTAs (Booking, Expedia, Airbnb, Decolar...) que AINDA NAO esta lancado no Omie. Lido por gera_dash.py e mostrado no caixa.html como linha propria 'A receber de OTAs', fora do saldo lancado (nao soma com os titulos do Omie, para nao contar duas vezes quando o CSC lancar). Com 'itens' vazio a tela mostra 'pendente'. Nao estimar: so entra valor tirado de documento da OTA.",
+  "_formato_item": {
+    "emp": "amana | topazio",
+    "ota": "Booking | Expedia | Airbnb | Decolar | ...",
+    "d": "dd/mm/aaaa (data prevista do repasse)",
+    "v": 0.0,
+    "reserva": "numero da reserva na OTA",
+    "hospede": "nome",
+    "doc": "de onde saiu (arquivo / tela / data da extracao)"
+  },
+  "_fonte": "Pendente: repasse de Booking, Expedia, Airbnb e Decolar. Verificado no Omie em 02/12/2026: nenhum título a receber em nome dessas OTAs nas duas empresas — Booking, Expedia, Decolar e Omnibees aparecem como fornecedor (comissão a pagar). Os únicos títulos a receber de agência/operadora no Omie são da Orinter (Amana) — em 02/12/2026, três vencidos e não recebidos, listados acima. O dado tem que vir do extrato de repasses de cada extranet (Booking: Finanças > Extrato de pagamentos, só reservas pagas pela Booking; Expedia Partner Central: Pagamentos, reservas Expedia Collect; Airbnb: Ganhos > Próximos pagamentos; Decolar: extrato do parceiro) ou do PMS/Omnibees por reserva, com canal, forma de pagamento e data do repasse. Entra em caixa/ota_receber.json, no formato de _formato_item.",
+  "atualizado": null,
+  "itens": []
+}

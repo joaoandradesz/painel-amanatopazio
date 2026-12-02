@@ -17,23 +17,29 @@ for e,x in D["ents"].items():
     s=EST["ents"].get(e) or {}
     x["estimado"]=s.get("itens",[]); x["est_desp"]=s.get("despesa",[])
     x["est_rec"]=s.get("receita"); x["est_base"]=s.get("base")
+# a receber de OTAs fora do Omie (ota_receber.json): linha propria, fora do saldo
+# lancado; sem item a tela mostra "pendente" e de onde o dado tem que vir
+_OP=os.path.join(AQUI,"ota_receber.json")
+OTA=json.load(open(_OP,encoding="utf-8")) if os.path.exists(_OP) else {"itens":[]}
+for e,x in D["ents"].items(): x["ota"]=[i for i in OTA.get("itens") or [] if i.get("emp")==e]
 MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"]
 DOW=["dom","seg","ter","qua","qui","sex","sáb"]
 INTER=("POUSADA TOPAZIO","AMANA EMPREENDIMENTOS")
 
 # consolidado = soma, com o intercompany marcado
 ents=dict(D["ents"])
-cons={"nome":"Consolidado","contas":[],"itens":[],"agenda":[],"estimado":[],
-      "atrasados":{"n":0,"receber":0.0,"pagar":0.0},"getnet":{"n":0,"bruto":0.0,"taxa":0.0}}
+cons={"nome":"Consolidado","contas":[],"itens":[],"agenda":[],"estimado":[],"ota":[],"fora":[],
+      "atrasados":{"n":0,"receber":0.0,"pagar":0.0,"lista":[]},"getnet":{"n":0,"bruto":0.0,"taxa":0.0}}
 for e,x in D["ents"].items():
     for c in x["contas"]: cons["contas"].append({**c,"n":"%s · %s"%(x["nome"],c["n"])})
     for i in x["itens"]: cons["itens"].append({**i,"emp":x["nome"]})
-    for k in ("agenda","estimado"):
+    for k in ("agenda","estimado","ota","fora"):
         for i in x.get(k) or []: cons[k].append({**i,"emp":x["nome"]})
     for k in ("n","receber","pagar"): cons["atrasados"][k]=R2(cons["atrasados"][k]+x["atrasados"][k])
+    for i in x["atrasados"].get("lista") or []: cons["atrasados"]["lista"].append({**i,"emp":x["nome"]})
     for k in ("n","bruto","taxa"): cons["getnet"][k]=R2(cons["getnet"][k]+x["getnet"][k])
 for e,x in ents.items():
-    for i in x["itens"]: i["emp"]=x["nome"]
+    for i in x["itens"]+(x["atrasados"].get("lista") or []): i.setdefault("emp",x["nome"])
 ents["consol"]=cons
 
 # a janela e escolhida na tela; aqui so marcamos o intercompany
@@ -46,6 +52,7 @@ for e,x in ents.items():
 
 BLOB=json.dumps({"meta":{**{k:D[k] for k in ("hoje","fim","ancora","gerado")},"corte":D.get("corte"),
                           "est_gerado":EST.get("gerado"),
+                          "ota_fonte":OTA.get("_fonte"),"ota_atualizado":OTA.get("atualizado"),
                           "est_nota":("Estimativa: despesas recorrentes pela média de ago–out e receita pelas "
                                       "reservas vendidas (jan e fev: receita do mesmo mês de 2026, Amana + Topázio); some o que o CSC lançar. Aparece tracejada e "
                                       "separada do que está lançado no Omie.")},

@@ -7,7 +7,7 @@ Posição de caixa e compromissos, com **seletor de período** e clique até o t
 
 ```
 cd ~/painel-amanatopazio
-python3 caixa/coleta_dash.py     # lê o Omie das duas empresas, 90 dias de títulos (~3 min)
+python3 caixa/coleta_dash.py     # lê o Omie das duas empresas, todos os títulos em aberto (~3 min)
 python3 caixa/gera_dash.py       # monta o caixa.html
 git commit -am "caixa $(date +%d/%m)" && git push
 ```
@@ -17,7 +17,15 @@ hora se está velho.
 
 ## O que dá para fazer na tela
 
-- **Escolher o período**: atalhos de 15, 30 e 60 dias, até o fim do mês e mês que vem, ou as datas de e até na mão. O horizonte carregado é de **90 dias** — o seletor trabalha dentro dele
+- **Escolher o período**: atalhos de 15, 30 e 60 dias, até o fim do mês, mês que vem e **365 dias**, ou as datas de e até na mão
+- **Caixa futuro de 365 dias** (João, 02/12/2026; era 90): `HORIZONTE=365` em `coleta_dash.py`. O "até" da tela vai ao
+  último vencimento lançado dentro do ano. Vencimento além de 10 anos (`ERRO_DATA`) é erro de data no Omie
+  (02/12/2026: GetNet R$ 3,33 em 25/03/2202): fica em `fora`, listado na nota da posição por conta e fora do saldo.
+  Período acima de 92 dias lista só os dias com movimento; o resumo de períodos longos é mensal.
+  A **estimativa** (`estimativa.py`) continua nos 90 dias — média recorrente um ano à frente seria chute
+- **A receber de OTAs**, linha própria: títulos do Omie em nome de OTA/operadora (já no "a receber") e repasses que
+  ainda não estão no Omie, em `caixa/ota_receber.json` (formato no próprio arquivo; fora do saldo, nunca estimado).
+  Sem dado, a tela mostra **pendente** e de onde ele tem que vir
 - **Amana · Topázio · Consolidado** nas abas do topo
 - **Clicar em qualquer dia** — no gráfico, no calendário ou na tabela — abre os
   recebimentos e pagamentos daquele dia, com cliente/fornecedor, categoria,

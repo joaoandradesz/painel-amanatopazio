@@ -723,6 +723,46 @@ td.av.neg,i.avin.neg{color:#C0392B}
 .pdoc .pg-b .kpi-row{display:grid!important;grid-template-columns:repeat(4,1fr);gap:5mm;margin:0 0 4mm!important}
 .pdoc .pg-b .grid2{display:grid!important;grid-template-columns:1fr 1fr;gap:6mm}
 .pdoc .pg-b button,.pdoc .pg-b .cc-bt,.pdoc .pg-b .orc-sw,.pdoc .pg-b .rep-switch{display:none!important}
+/* DRE e DFC do mes em duas colunas (02/12/2026, Tiago: "PDF desconfigurado").
+   Na tela as linhas usam px fixos (12px, 11,5px) que no PDF, com a tabela a 8,4px,
+   saiam maiores que o proprio valor; e o padding unico apagava o recuo por nivel.
+   Aqui: tudo relativo a fonte da tabela, % menor e cinza, colunas numericas de
+   largura fixa, rotulo numa linha so (altura igual nas duas colunas) e recuo por nivel. */
+.pdoc .pdoc2 table{font-size:8.2px}
+.pdoc .pg-b .pdoc2 th,.pdoc .pg-b .pdoc2 td{font-size:inherit;font-style:normal;line-height:11px;
+  vertical-align:baseline;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+.pdoc .pg-b .pdoc2 th:first-child,.pdoc .pg-b .pdoc2 td:first-child{width:auto;white-space:nowrap}
+.pdoc .pg-b .pdoc2 thead th:nth-child(2){width:78px}
+.pdoc .pg-b .pdoc2 thead th.av{width:40px}
+.pdoc .pg-b .pdoc2 thead th.c{width:50px;letter-spacing:.01em}
+.pdoc .pg-b .pdoc2 td.v{font-variant-numeric:tabular-nums;text-align:right}
+.pdoc .pg-b .pdoc2 td.av{font-size:.85em;font-weight:500;color:#6B7280;text-align:right;font-variant-numeric:tabular-nums}
+.pdoc .pg-b .pdoc2 td.av.base,.pdoc .pg-b .pdoc2 tr.x-sub td.av,.pdoc .pg-b .pdoc2 tr.x-ebit td.av,
+.pdoc .pg-b .pdoc2 tr.x-ll td.av,.pdoc .pg-b .pdoc2 tr.x-result td.av,.pdoc .pg-b .pdoc2 tr.x-gcoper td.av{color:inherit;font-weight:700}
+.pdoc .pg-b .pdoc2 td.av.neg{color:#C0392B}
+.pdoc .pg-b .pdoc2 td.av.dim{color:#B6BCC7}
+.pdoc .pg-b .pdoc2 td.c{font-size:.85em;color:#9AA1AE;text-align:right;font-variant-numeric:tabular-nums}
+.pdoc .pdoc2 .mg{font-size:.85em;font-weight:600;color:#6B7280;margin-left:6px}
+.pdoc .pdoc2 .sub2{font-size:.9em;font-weight:400;color:#9AA1AE;margin-left:3px}
+.pdoc .pdoc2 .x-comp2>td{font-size:inherit;color:#6B7280}
+.pdoc .pdoc2 .ic{display:none}
+.pdoc .pdoc2 .chv{width:9px;font-size:7px}
+.pdoc .pg-b .pdoc2 tr.xsep td{padding-top:7px!important;font-size:.9em}
+/* recuo por nivel (a seta ocupa 9px): bloco 4px, grupo 15px, categoria 24/34px */
+.pdoc .pg-b .pdoc2 tr.x-comp.lvl1>td:first-child,.pdoc .pg-b .pdoc2 tr.x-saldosub>td:first-child{padding-left:15px!important}
+.pdoc .pg-b .pdoc2 tr.x-catrow>td:first-child{padding-left:24px!important}
+.pdoc .pg-b .pdoc2 tr.x-catrow.lvl2>td:first-child,.pdoc .pg-b .pdoc2 tr.x-saldocc>td:first-child{padding-left:34px!important}
+/* destaques do caixa: na tela vem de #rep-fc, que o clone nao tem */
+.pdoc .xtbl.fc tr.x-gcoper td{background:#FFF7ED!important;color:#7A3E00!important;font-weight:800;
+  border-top:1.5px solid #F97316;border-bottom:1.5px solid #F97316}
+.pdoc .xtbl.fc tr.x-result td{background:#0D0F1A!important;color:#fff!important;font-weight:800}
+.pdoc .xtbl.fc tr.x-result td.neg{color:#FCA5A5!important}
+/* mes a mes: a coluna AV % no mesmo tom dos % dentro das celulas */
+.pdoc .pg-b .xmatrix td.av{font-size:.85em;font-weight:500;color:#6B7280;text-align:right}
+.pdoc .pg-b .xmatrix td.av.neg{color:#C0392B}
+/* indicadores mes a mes: o % de baixo (AV e variacao) era 11px fixo, maior que o valor */
+.pdoc .pg-b table.rsm td{font-variant-numeric:tabular-nums}
+.pdoc .pg-b table.rsm .pc{font-size:.85em;margin-top:1px}
 
 @media print{
   @page{size:A4 landscape;margin:0}
@@ -923,6 +963,18 @@ const D_ATE_SET=(D.ate_set||'');
 const SEMDRE=(D.sem_dre||[]).map(String);
 const temDre=m=>!SEMDRE.includes(String(m));
 const MD=()=>MS().filter(temDre);
+/* Ressalva do mes em andamento (Tiago, 02/12/2026): vai onde o mes aparece, na tela e no PDF.
+   ponytail: a ressalva por mes e texto fixo; saldo do Santander c/c lido no Omie em 02/12/2026 10:51
+   (ListarExtrato, 30/11, nSaldoAtual). Quando o mes fechar ele sai de D.sem_dre e a ressalva some sozinha. */
+const AVISO_AND=m=>MLL[+m].replace(/^./,c=>c.toUpperCase())+'/'+String(anoDe(m)).slice(2)+' incompleto e não auditado — classificações podem mudar';
+const RESSALVA_AND={'11':'Santander c/c da Amana: saldo do Omie R$ -291.655,04 em 30/11 — extrato do banco ainda não recebido, saldo não conferido'};
+const andam=()=>MS().filter(m=>!temDre(m));
+/* Taxa de servico separada da hospedagem (Tiago, 02/12/2026): sem dado real. Conferido no Omie em
+   02/12/2026: 605 NFS-e da Amana e 24 da Topazio em 2026, todas com um item so, categoria 1.01.02
+   Hospedagem (ou 1.04.01), sem discriminacao; a categoria "Receita de Taxa de Servico" (1.01.97 Amana,
+   1.01.95 Topazio) existe e nao tem lancamento. Nao se estima: fica pendente ate a nota segregar. */
+const NOTA_TS=' <b>Taxa de serviço: pendente.</b> Está dentro da receita de hospedagem — as NFS-e saem com um item só e a categoria Receita de Taxa de Serviço do Omie não tem lançamento. Separa quando a emissão da nota segregar a taxa.';
+const avisoAndHtml=ms=>ms.map(m=>'<b style="color:#B91C1C">'+AVISO_AND(m)+'.</b>'+(RESSALVA_AND[String(m)]?' '+RESSALVA_AND[String(m)]+'.':'')).join(' ');
 const faixa=a=>a.length?(a.length===1?ML[a[0]]:ML[a[0]]+'–'+ML[a[a.length-1]]):'';
 const periodLong=()=>isT()?faixa(REGIME==='caixa'?MS():MD())+' 2026':MLL[+MES];
 const periodMes=()=>isT()?faixa(REGIME==='caixa'?MS():MD()):MLL[+MES];
@@ -950,7 +1002,7 @@ function renderPills(){
   const abas=[['2025','2025'],['2026','2026'],['tudo','Tudo']].filter(([k])=>k!=='2025'||M25.length)
     .map(([k,r])=>`<button class="ano ${ANO===k?'on':''}" onclick="setAno('${k}')">${r}</button>`).join('');
   const tot=TOT(), rotT=ANO==='tudo'?'Todo o período':'Total '+ANO;
-  const meses=MS().map(m=>`<button data-m="${m}" class="${String(m)===MES?'on':''}" onclick="setMonth(${m})" title="${temDre(m)?'':'mês em andamento: só o fluxo de caixa, ainda sem conciliar'}">${ANO==='tudo'?mesAno(m):ML[m]}${temDre(m)?'':' <i>em andamento</i>'}</button>`).join('');
+  const meses=MS().map(m=>`<button data-m="${m}" class="${String(m)===MES?'on':''}" onclick="setMonth(${m})" title="${temDre(m)?'':AVISO_AND(m)}">${ANO==='tudo'?mesAno(m):ML[m]}${temDre(m)?'':' <i>em andamento</i>'}</button>`).join('');
   document.getElementById('mespills').innerHTML=`<span class="anos">${abas}</span>`+meses+
     `<button data-m="${tot}" class="total ${MES===tot?'on':''}" onclick="setMonth('${tot}')">${rotT}</button>`;
 }
@@ -1345,7 +1397,7 @@ function cellTd(v,cat,mk,isTot,mi,sinal){const z=Math.abs(v)<0.005;
   const attr=clic?` data-cat="${String(cat).replace(/"/g,'&quot;')}" data-mk="${mk}"`:'';
   const pct=(AVM&&mi!=null&&!z)?avPct(v,AVM[mi],sinal):'';
   return `<td class="${cls}"${attr}>${z?'–':fmt(v)}${pct}</td>`;}
-function matrixHead(ms){return `<thead><tr><th class="l">Categoria</th>${(ms||MS()).map(m=>`<th>${ML[m]}${temDre(m)?'':'<br><small>em andamento</small>'}</th>`).join('')}<th class="tt">Total</th><th class="av">AV %</th></tr></thead>`;}
+function matrixHead(ms){return `<thead><tr><th class="l">Categoria</th>${(ms||MS()).map(m=>`<th>${ML[m]}${temDre(m)?'':`<br><small style="color:#B91C1C" title="${AVISO_AND(m)}">em andamento · incompleto e não auditado</small>`}</th>`).join('')}<th class="tt">Total</th><th class="av">AV %</th></tr></thead>`;}
 function mrowS(cls,label,vals,tot){const S=(cls==='ebit'||cls==='res');
   return `<tr class="${cls}"><td class="l">${label}</td>${vals.map((v,i)=>cellTd(v,null,null,false,i,S)).join('')}<td class="tt ${tot<0?'neg':''}">${fmt(tot)}</td>${avTd(tot,undefined,false,S)}</tr>`;}
 
@@ -1443,10 +1495,10 @@ function saldoLinhaM(pre,id,label,key,mode){
 }
 
 function renderFC(){
-  document.getElementById('fcHead').textContent=`Fluxo de caixa · ${clabel()} · ${isT()?rangeTxt(MS()):mesLongo(MES)}${!isT()&&!temDre(MES)?' · em andamento':''}`;
+  document.getElementById('fcHead').textContent=`Fluxo de caixa · ${clabel()} · ${isT()?rangeTxt(MS()):mesLongo(MES)}${!isT()&&!temDre(MES)?' · em andamento · '+AVISO_AND(MES):''}`;
   const bx=document.getElementById('fcbody');
   if(isT()){bx.closest('table').classList.add('hide');renderFCMatrix();
-    document.getElementById('fcNote').innerHTML=`<b>Regime de caixa.</b> Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária; os saldos conferem com os extratos, conta a conta, conta a conta, em todos os meses. Clique em <b>Saldo inicial</b> ou <b>Saldo final</b> para abrir por empresa e por conta corrente. Clique na setinha para abrir os níveis; clique num número para ver os lançamentos.`;return;}
+    document.getElementById('fcNote').innerHTML=`${andam().length?avisoAndHtml(andam())+'<br>':''}<b>Regime de caixa.</b> Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária; os saldos conferem com os extratos, conta a conta, conta a conta, em todos os meses. Clique em <b>Saldo inicial</b> ou <b>Saldo final</b> para abrir por empresa e por conta corrente. Clique na setinha para abrir os níveis; clique num número para ver os lançamentos.`;return;}
   bx.closest('table').classList.remove('hide');document.getElementById('fcMatrix').innerHTML='';
   const dfc=dfcM();let H='';const pre='fcs';avSetM(null);
   avSet(fcGroupsSec(MES,['1.']).reduce((a,[s,g,gd])=>a+gd.total,0));
@@ -1461,7 +1513,7 @@ function renderFC(){
   H+=`<tr class="x-result"><td>= Geração de caixa final <span style="font-weight:500;color:rgba(255,255,255,.72)">· após investimento, empréstimo e não operacional</span></td><td class="v ${NC(dfc.resultado)}">${fmt(dfc.resultado)}</td>${avTd(dfc.resultado,undefined,false,true)}<td class="c"></td></tr>`;
   H+=saldoLinha('fcs','sf','Saldo final','acumulado');
   bx.innerHTML=H;
-  document.getElementById('fcNote').innerHTML=`<b>Regime de caixa · ${mesLongo(MES)}.</b>${anoDe(MES)===2025?' <b>Fonte 2025:</b> base conciliada com os extratos, saldos do Relatório Gerencial.':''}${String(MES)==='9'?' <b>Setembro está em andamento</b> — extrato até '+(D_ATE_SET)+'. Conferido contra os extratos <b>consolidados</b> do Santander e do Bradesco: na Topázio, a conta corrente já fecha em zero igual ao extrato; falta reclassificar R$ 56.741,56 de resgate do ContaMax que entraram na categoria Rendimentos sem a perna de saída na aplicação — são transferência entre conta e aplicação, por isso ficam fora do fluxo, e a diferença não conciliada abaixo zera quando a contrapartida for lançada na tela do Omie. Na Amana, <b>todas as contas bancárias já fecham com o extrato</b> em 30/09: Santander em zero na conta corrente e R$ 236.178,41 no ContaMax, Bradesco em R$ 1,00 com R$ 78.811,59 no CDB, InfinitePay R$ 11.921,00 e Mercado Pago R$ 632,55. A conta GetNet ficou em -R$ 57.369,61 porque as vendas de cartão de 26 a 30/09 ainda não entraram — ela é recebível de cartão, não banco, e se acerta quando o arquivo da GetNet for importado. Na Topázio falta reclassificar R$ 56.741,56 de resgate do ContaMax, que é a diferença não conciliada abaixo.':''}${!isT()&&!temDre(MES)?' <b>Mês em andamento</b> — é o caixa como está no Omie em 01/12/2026, ainda sem conciliar com os extratos do mês. Na Amana, a conta corrente do Santander fecha em -R$ 291.655,04, quando no extrato ela zera todo dia pela varredura: faltam as entradas do mês. As aplicações ficam com o saldo do Omie até chegar o extrato de investimentos.':''} Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária. Clique na setinha para abrir cada nível e nos lançamentos.`;
+  document.getElementById('fcNote').innerHTML=`${!temDre(MES)?avisoAndHtml([MES])+'<br>':''}<b>Regime de caixa · ${mesLongo(MES)}.</b>${anoDe(MES)===2025?' <b>Fonte 2025:</b> base conciliada com os extratos, saldos do Relatório Gerencial.':''}${String(MES)==='9'?' <b>Setembro está em andamento</b> — extrato até '+(D_ATE_SET)+'. Conferido contra os extratos <b>consolidados</b> do Santander e do Bradesco: na Topázio, a conta corrente já fecha em zero igual ao extrato; falta reclassificar R$ 56.741,56 de resgate do ContaMax que entraram na categoria Rendimentos sem a perna de saída na aplicação — são transferência entre conta e aplicação, por isso ficam fora do fluxo, e a diferença não conciliada abaixo zera quando a contrapartida for lançada na tela do Omie. Na Amana, <b>todas as contas bancárias já fecham com o extrato</b> em 30/09: Santander em zero na conta corrente e R$ 236.178,41 no ContaMax, Bradesco em R$ 1,00 com R$ 78.811,59 no CDB, InfinitePay R$ 11.921,00 e Mercado Pago R$ 632,55. A conta GetNet ficou em -R$ 57.369,61 porque as vendas de cartão de 26 a 30/09 ainda não entraram — ela é recebível de cartão, não banco, e se acerta quando o arquivo da GetNet for importado. Na Topázio falta reclassificar R$ 56.741,56 de resgate do ContaMax, que é a diferença não conciliada abaixo.':''}${!isT()&&!temDre(MES)?' <b>Mês em andamento</b> — é o caixa como está no Omie em 01/12/2026, ainda sem conciliar com os extratos do mês. Na Amana, a conta corrente do Santander fecha em -R$ 291.655,04, quando no extrato ela zera todo dia pela varredura: faltam as entradas do mês. As aplicações ficam com o saldo do Omie até chegar o extrato de investimentos.':''} Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária. Clique na setinha para abrir cada nível e nos lançamentos.`;
 }
 function fcSection(pre,sid,label,prefixes){
   const S=pre+'-'+sid;
@@ -1526,7 +1578,7 @@ function renderDRE(){
   document.getElementById('dreHead').textContent=`DRE · ${clabel()} · ${isT()?rangeTxt(MD()):mesLongo(MES)}`;
   const b=document.getElementById('drebody');
   if(isT()){b.closest('table').classList.add('hide');renderDREMatrix();
-    document.getElementById('dreNote').innerHTML=`<b>DRE gerencial · ${ANO==='2025'?'base caixa (extrato)':'competência'}.</b> Receita → lucro bruto → EBITDA → lucro líquido. Investimentos e itens não operacionais ficam abaixo da linha, separados do resultado da operação. Clique na setinha para abrir as categorias; clique num número para ver os lançamentos.${notaElim()}`;return;}
+    document.getElementById('dreNote').innerHTML=`<b>DRE gerencial · ${ANO==='2025'?'base caixa (extrato)':'competência'}.</b> Receita → lucro bruto → EBITDA → lucro líquido. Investimentos e itens não operacionais ficam abaixo da linha, separados do resultado da operação. Clique na setinha para abrir as categorias; clique num número para ver os lançamentos.${notaElim()}${NOTA_TS}`;return;}
   if(!temDre(MES)){b.closest('table').classList.add('hide');document.getElementById('dreMatrix').innerHTML='';
     document.getElementById('dreNote').innerHTML=`<b>DRE gerencial · ${anoDe(MES)===2025?'base caixa (extrato)':'competência'} · ${mesLongo(MES)}.</b> A DRE de ${MLL[+MES]} ainda não foi fechada — o mês entra no painel apenas no <b>regime de caixa</b>. Troque para <b>Fluxo de caixa</b> no seletor acima. A coluna Total da DRE vai até ${MLL[+MD()[MD().length-1]]}.`;return;}
   b.closest('table').classList.remove('hide');document.getElementById('dreMatrix').innerHTML='';
@@ -1556,7 +1608,7 @@ function renderDRE(){
   H+=compRow(pre,'naoop','(±) Não operacional <span class="sub2">itens fora da operação e seus reembolsos</span>',C.B.naoop&&C.B.naoop.cats,2);
   H+=`<tr class="x-result"><td>= Resultado após investimentos e não operacional</td><td class="v ${NC(C.res)}">${fmt(C.res)}</td>${avTd(C.res)}</tr>`;
   b.innerHTML=H;
-  document.getElementById('dreNote').innerHTML=`<b>DRE gerencial · ${anoDe(MES)===2025?'base caixa (extrato)':'competência'} · ${mesLongo(MES)}.</b> Receita → lucro bruto → EBITDA → lucro líquido, com margem sobre a receita líquida. Investimentos e itens não operacionais ficam abaixo da linha. Clique na setinha para abrir as categorias e os lançamentos.${String(MES)==='8'?' <b>Agosto</b> foi montada direto da base do Omie (títulos pela data de emissão, mais os lançamentos avulsos de conta corrente, puxados em 02/10/2026), com as contas de controle de adiantamento e reversão fora, como o próprio Omie faz. A Topázio deixou de faturar em maio/2026 — daí a receita bruta dela ser só frigobar e serviços extras, e o repasse da Amana aparecer como adiantamento de venda de reservas.':''}${notaElim()}`;
+  document.getElementById('dreNote').innerHTML=`<b>DRE gerencial · ${anoDe(MES)===2025?'base caixa (extrato)':'competência'} · ${mesLongo(MES)}.</b> Receita → lucro bruto → EBITDA → lucro líquido, com margem sobre a receita líquida. Investimentos e itens não operacionais ficam abaixo da linha. Clique na setinha para abrir as categorias e os lançamentos.${NOTA_TS}${String(MES)==='8'?' <b>Agosto</b> foi montada direto da base do Omie (títulos pela data de emissão, mais os lançamentos avulsos de conta corrente, puxados em 02/10/2026), com as contas de controle de adiantamento e reversão fora, como o próprio Omie faz. A Topázio deixou de faturar em maio/2026 — daí a receita bruta dela ser só frigobar e serviços extras, e o repasse da Amana aparecer como adiantamento de venda de reservas.':''}${notaElim()}`;
 }
 function renderDREMatrix(){
   const months=MD();const pre='dcm';const Bm=months.map(m=>dreBuckets(String(m)));const Bt=dreBuckets(TOT());
@@ -2004,6 +2056,8 @@ function pdocTs(){
 function pdocBuild(){
   const doc=document.getElementById('pdoc'); if(!doc) return;
   let TS=pdocTs(), ENT=clabel(), PER=isT()?rangeTxt(MS()):mesLongo(MES);
+  /* mes em andamento no PDF: o mes a mes do ano entra sempre, entao basta o ano ter um */
+  const AND=andam(), AVT=AND.map(AVISO_AND).join(' · ');
   const TIT=CUR==='consol'?'Grupo <b>Amana + Topázio</b>'
     :(CUR==='amana'?'Amana <b>Empreendimentos Turísticos</b>':'Pousada <b>Topázio</b>');
   doc.innerHTML='';
@@ -2015,6 +2069,7 @@ function pdocBuild(){
     +'<img src="data:image/png;base64,'+D.logo_white+'" alt="Exact BR">'
     +'<div class="k">Relatório Gerencial</div><h1>'+TIT+'</h1>'
     +'<div class="per">'+PER+'</div>'
+    +(AND.length?'<div style="margin-top:6mm;font-family:Plus Jakarta Sans,sans-serif;font-size:13px;font-weight:800;color:#FCA5A5">'+AVT+'</div>':'')
     +'<div class="meta"><div><b>'+TS+'</b>data e hora da exportação</div>'
     +'<div><b>'+ENT+'</b>visão</div>'
     +'<div style="text-align:right"><b>Exact BR</b>Disciplina Gera Lucro</div></div>'
@@ -2026,7 +2081,7 @@ function pdocBuild(){
       +(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'
       +'<div class="rt"><b>'+ENT+'</b><span>'+PER+'</span></div></div>'
       +'<div class="pg-b"></div>'
-      +'<div class="pg-f"><span>Exact BR · Relatório gerencial · '+ENT+'</span>'
+      +'<div class="pg-f"><span>Exact BR · Relatório gerencial · '+ENT+(AND.length?' · <b style="color:#B91C1C">'+AVT+'</b>':'')+'</span>'
       +'<span>Exportado em '+TS+' · <i class="pn"></i></span></div>';
     doc.appendChild(s); return s.querySelector('.pg-b');
   }
@@ -2082,6 +2137,9 @@ function pdocBuild(){
   const viz=sel=>{const e=document.querySelector(sel);
     return e&&e.offsetParent!==null&&e.innerHTML.trim()?e.cloneNode(true):null;};
 
+  if(AND.length) bloco('Ressalva · mês em andamento',AVT,[(()=>{const p=document.createElement('p');p.className='repnote';
+    p.style.cssText='font-size:13px;color:#111827;line-height:1.7';p.innerHTML=avisoAndHtml(AND)
+    +'<br>O mês entra só no fluxo de caixa, com o Omie como está, ainda sem conciliar com os extratos do mês; a DRE dele não existe ainda.';return p;})()]);
   bloco('Resumo do período','Os números do período em um olhar',[cl('#kpis')]);
   tabela(document.getElementById('rsm'),'Indicadores mês a mês','Receita, estrutura de custo, EBITDA e resultado, com análise vertical');
   tabela2(document.querySelector('.xtbl.dre')||document.querySelector('#dreMatrix table'),
