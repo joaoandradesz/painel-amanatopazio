@@ -771,6 +771,32 @@ td.av.neg,i.avin.neg{color:#C0392B}
 /* indicadores mes a mes: o % de baixo (AV e variacao) era 11px fixo, maior que o valor */
 .pdoc .pg-b table.rsm td{font-variant-numeric:tabular-nums}
 .pdoc .pg-b table.rsm .pc{font-size:.85em;margin-top:1px}
+/* 04/12/2026 (Joao: "numeros desproporcionais, partes sobressaindo"). As tabelas
+   clonadas da tela traziam 10-12px fixos em parte das celulas (matriz mes a mes, orcado,
+   setas, pilulas, total do EBITDA) ao lado de 8,4px nas outras. No PDF toda celula herda
+   a fonte da tabela; so o secundario (%, seta, contagem) desce para .85em. :where() deixa
+   a regra com especificidade baixa, entao os ajustes ja feitos para .pdoc2 continuam. */
+.pdoc .pg-b td,.pdoc .pg-b th{font-size:inherit!important}
+.pdoc .pg-b thead th{font-size:7.4px!important}
+.pdoc .pg-b td :where(*:not(.pc,.tend,.avin,.sub2,.mg,.chv,small)),
+.pdoc .pg-b th :where(*:not(small)){font-size:inherit!important;line-height:inherit!important}
+.pdoc .pg-b td.av,.pdoc .pg-b td.c,.pdoc .pg-b td .pc,.pdoc .pg-b td .tend,.pdoc .pg-b td .avin,
+.pdoc .pg-b td small{font-size:.85em!important}
+.pdoc .pg-b td.av :where(*),.pdoc .pg-b td.c :where(*){font-size:inherit!important}
+/* sombra de tabela vira retangulo cinza no PDF */
+.pdoc .pg-b table{box-shadow:none!important}
+/* o % do orcado ja tinha .85em no .pc; sem isto ficava .85 x .85 */
+.pdoc .pg-b table.orc td.av .pc{font-size:inherit!important}
+/* mes a mes com a letra cheia: rotulo e AV mais estreitos para o total caber sem reticencias */
+.pdoc .pg-b .xmatrix th:first-child,.pdoc .pg-b .xmatrix td:first-child{width:150px!important}
+.pdoc .pg-b .xmatrix thead th:last-child{width:34px!important}
+.pdoc .pg-b .xmatrix td,.pdoc .pg-b .xmatrix th{padding-left:2px!important;padding-right:3px!important}
+.pdoc .pg-b .xmatrix thead th{white-space:normal!important;line-height:1.15!important}
+/* comercial: "R$ 417.103,36 ▼" nao cabe em 1/13 da folha; quebra em vez de cortar */
+.pdoc .pg-b #com-tab td{white-space:normal!important}
+/* orcado numa folha so (Joao, 02/12) sem precisar reduzir: pilula e cartao mais baixos */
+.pdoc .pg-b .orc-pill{padding:0 6px!important;line-height:1.35!important}
+.pdoc .pg-b .orc-card{padding:3mm 4mm!important}
 
 @media print{
   @page{size:A4 landscape;margin:0}
@@ -2162,8 +2188,11 @@ function pdocBuild(){
     const q=s=>{const e=document.querySelector(s); return e?e.cloneNode(true):null;};
     const dreA=q('#dreMatrix table')||q('.xtbl.dre'), fcA=q('#fcMatrix table')||q('.xtbl.fc');
     setMonth(m0); ph.replaceWith(doc);
-    bloco('DRE por categoria','Resultado por competência, mês a mês',[dreA]);
-    bloco('Fluxo de caixa por categoria','Movimentação bancária mês a mês',[fcA]);
+    /* 04/12/2026: quebra linha a linha com o cabecalho repetido. Antes ia inteiro
+       numa folha e a trava reduzia o fluxo mes a mes a 54% -- letra de 4,5px ao lado
+       de folhas a 100% (Joao: "numeros desproporcionais"). */
+    tabela(dreA,'DRE por categoria','Resultado por competência, mês a mês');
+    tabela(fcA,'Fluxo de caixa por categoria','Movimentação bancária mês a mês');
     PER=mesLongo(MES);
   }
   /* orcado por ultimo (Tiago, 27/11) */
