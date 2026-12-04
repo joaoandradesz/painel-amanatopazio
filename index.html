@@ -1516,6 +1516,9 @@ function renderFC(){
   H+=fcSection(pre,'custos','(–) Custos',['2.1']);
   H+=fcSection(pre,'despesas','(–) Despesas',['2.2','2.3','2.4','2.5','2.6']);
   H+=`<tr class="x-gcoper"><td>= Geração de caixa operacional</td><td class="v ${NC(gcOperP(MES))}">${fmt(gcOperP(MES))}</td>${avTd(gcOperP(MES),undefined,false,true)}<td class="c"></td></tr>`;
+  /* % de geracao de caixa, pedido do Tiago (03/12/2026): mesma definicao e mesmo nome do painel YO */
+  {const p=AVB?gcOperP(MES)/AVB*100:null;
+   H+=`<tr class="x-gcoper x-pctgc"><td>Margem de caixa operacional · % do recebimento</td><td class="v ${p<0?'neg':''}">${p==null?'–':p.toFixed(1).replace('.',',')+'%'}</td><td class="av dim">–</td><td class="c"></td></tr>`;}
   H+=fcSection(pre,'investimentos','(–) Investimentos e empréstimos',['2.7','3.0']);
   H+=fcSection(pre,'demais','(±) Não operacional',['2.8','2.9']);
   H+=`<tr class="x-result"><td>= Geração de caixa final <span style="font-weight:500;color:rgba(255,255,255,.72)">· após investimento, empréstimo e não operacional</span></td><td class="v ${NC(dfc.resultado)}">${fmt(dfc.resultado)}</td>${avTd(dfc.resultado,undefined,false,true)}<td class="c"></td></tr>`;
@@ -1557,6 +1560,10 @@ function renderFCMatrix(){
   H+=fcSectionM(pre,'custos','(–) Custos',['2.1']);
   H+=fcSectionM(pre,'despesas','(–) Despesas',['2.2','2.3','2.4','2.5','2.6']);
   H+=mrowS('ebit','= Geração de caixa operacional',months.map(m=>gcOper(String(m))),months.reduce((a,m)=>a+gcOper(String(m)),0));
+  {const pf=p=>p==null?'–':p.toFixed(1).replace('.',',')+'%';
+   const ps=months.map((m,i)=>entM[i]?gcOper(String(m))/entM[i]*100:null);
+   const te=entM.reduce((a,v)=>a+v,0), pt=te?months.reduce((a,m)=>a+gcOper(String(m)),0)/te*100:null;
+   H+=`<tr class="ebit x-pctgc"><td class="l">Margem de caixa operacional · % do recebimento</td>${ps.map(p=>`<td class="${p<0?'neg':''}">${pf(p)}</td>`).join('')}<td class="tt ${pt<0?'neg':''}">${pf(pt)}</td><td class="av dim">–</td></tr>`;}
   H+=fcSectionM(pre,'investimentos','(–) Investimentos e empréstimos',['2.7','3.0']);
   H+=fcSectionM(pre,'demais','(±) Não operacional',['2.8','2.9']);
   H+=mrowS('res','= Geração de caixa final',months.map(m=>(E().dfc[String(m)]||{}).resultado||0),months.reduce((a,m)=>a+((E().dfc[String(m)]||{}).resultado||0),0));
