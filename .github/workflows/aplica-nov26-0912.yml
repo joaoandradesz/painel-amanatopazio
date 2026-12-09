@@ -1,0 +1,29 @@
+# Aplica no index.html/socios.html o DFC de nov/26 relido no Omie em 09/12/2026 e as formas de pagamento GetNet.
+# Existe porque o index.html tem 11,7 MB e o envio pelo conector do GitHub aceita no maximo 8 MB por arquivo.
+# Roda uma vez (so se o painel ainda nao tiver D.getnet_formas) e confere o resultado byte a byte (sha256)
+# contra o arquivo gerado e testado no computador do Ze. Pode ser apagado depois.
+name: aplica-nov26-0912
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aplica-nov26-0912.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  aplica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: refaz nov/26 e formas GetNet
+        run: |
+          if grep -q '"getnet_formas"' index.html; then echo "ja aplicado"; exit 0; fi
+          MES=11 DFC=dre/dfc_112026.json PAINEL=. GRAVA=1 python3 dre/refaz_caixa_mes.py
+          python3 dre/getnet_formas.py
+          echo "7e4c9b1894a0471e587706cb1a5e2cb15c3b3f649adf2fc1522124f451c604b4  index.html" | sha256sum -c
+          echo "1f7985eea23dc6b2f96857a658e4164abadd1ed46e81b0ee59a395eb57969cc8  socios.html" | sha256sum -c
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html socios.html
+          git commit -m "Nov/26 no DFC refeito com o Omie de 09/12 e formas de pagamento GetNet" -m "Amana: entradas 495.962,25 | saidas -639.357,50 | variacao -143.395,25 | saldo 640.137,92 -> 496.742,67. Topazio: entradas 390.717,54 | saidas -390.647,94 | variacao 69,60 | saldo 1.357,80 -> 1.427,40. Consolidado: entradas 508.998,28 | saidas -652.323,93 | variacao -143.325,65 | saldo 641.495,72 -> 498.170,07. Receita de hospedagem da Amana em nov: 215.231,00 -> 491.829,84 (faltavam os repasses GetNet/PIX no Santander c/c). Lido pelo conector Omie, somente leitura; nada gravado no Omie."
+          git push
