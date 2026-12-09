@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Separa a taxa de servico da receita de hospedagem na DRE de 2026 (Amana, Topazio, consolidado).
+"""Separa a taxa de servico da receita de hospedagem na DRE de 2026 (Amana e consolidado).
+
+REGRA DESDE 09/12/2026 (Joao): a taxa e cobrada do hospede e fica TODA na Amana; taxa do mes =
+TAXA da planilha, tirada da receita de hospedagem da Amana; a Topazio nao tem taxa. Jan-out/26 ja
+foram convertidos por dre/taxa_so_amana.py; este script vale para os meses novos (ex.: GRAVA=1 MES=11).
+Texto abaixo e a regra antiga (07/12), mantido como historico.
 
 Fonte: dre/taxa_servico_planilha.json (planilha do Joao, 07/12/2026). Em cada mes,
 taxa = receita de hospedagem da linha x (TAXA / TOTAL da planilha). Jan-abr/26 o TOTAL e
@@ -19,8 +24,8 @@ f=lambda v: format(R2(v),",.2f").replace(",","@").replace(".",",").replace("@","
 P=os.path.expanduser("~/painel-amanatopazio/")
 PL=json.load(open(P+"dre/taxa_servico_planilha.json"))
 TAXA="Receita de Taxa de Serviço"
-ALVO={"amana":["Receita de Hospedagem"],"topazio":["RECEITAS DE HOSPEDAGENS"],
-      "consol":["Receita de Hospedagem (Amana)","Receita de Hospedagem","RECEITAS DE HOSPEDAGENS (Topázio)"]}
+ALVO={"amana":["Receita de Hospedagem"],"consol":["Receita de Hospedagem (Amana)"]}
+SO=os.environ.get("MES")  # so este mes (os ja separados ficam como estao)
 def nome_taxa(e,h):
     return TAXA+(" (Amana)" if h.endswith("(Amana)") else " (Topázio)" if h.endswith("(Topázio)") else "")
 def nos(A):
@@ -34,7 +39,7 @@ def aplica(D):
         ent=D["entities"][e]
         meses=[str(m) for m in range(1,13) if str(m) in ent["dre"]]
         for m in meses:
-            if m not in PL: continue
+            if m not in PL or (SO and m!=SO): continue
             tot,tx=PL[m]; r=tx/tot; ult="%02d/%02d"%(calendar.monthrange(2026,int(m))[1],int(m))
             for l in nos(ent["dre"][m]):
                 for lh in [x for x in l if x["cat"] in alvos]:
@@ -42,9 +47,8 @@ def aplica(D):
                     assert not any(x["cat"]==nt for x in l), "%s %s ja separado"%(e,m)
                     itens=ent["tx"][m].get(nh) or []
                     assert abs(R2(sum(x["v"] for x in itens))-lh["v"])<0.02, "%s %s %s: clique != linha"%(e,m,nh)
-                    vt=R2(lh["v"]*r)
-                    txt="Taxa de serviço do mês: %s%% da receita de hospedagem, pela planilha de taxa de serviço (relatório comercial)"%format(100*r,".2f").replace(".",",")
-                    if int(m)<=4: txt+="; jan–abr/26 com o mesmo %% na Amana e na Topázio"
+                    vt=R2(tx)
+                    txt="Taxa de serviço do mês, pela planilha de taxa de serviço (relatório comercial); taxa cobrada do hóspede, toda na Amana"
                     ent["tx"][m][nh]=itens+[{"d":ult,"p":"(−) "+txt,"b":"","nf":"","v":-vt}]
                     ent["tx"][m][nt]=[{"d":ult,"p":txt,"b":"","nf":"","v":vt}]
                     antes=lh["v"]; lh["v"]=R2(antes-vt); l.append({"cat":nt,"v":vt}); l.sort(key=lambda x:-abs(x["v"]))
@@ -57,8 +61,12 @@ def aplica(D):
                 for lh in [x for x in l if x["cat"] in alvos]:
                     nh=lh["cat"]; nt=nome_taxa(e,nh); sh,st=soma(nh),soma(nt)
                     if not st: continue
-                    assert abs(sh+st-lh["v"])<0.05, "%s %s %s: acumulado nao fecha"%(e,tot,nh)
-                    lh["v"]=sh; l.append({"cat":nt,"v":st}); l.sort(key=lambda x:-abs(x["v"]))
+                    xt=next((x for x in l if x["cat"]==nt),None)
+                    assert abs(sh+st-lh["v"]-(xt["v"] if xt else 0))<0.05, "%s %s %s: acumulado nao fecha"%(e,tot,nh)
+                    lh["v"]=sh
+                    if xt: xt["v"]=st
+                    else: l.append({"cat":nt,"v":st})
+                    l.sort(key=lambda x:-abs(x["v"]))
                     ent["tx"][tot][nh]=[x for k in ms for x in (ent["tx"].get(k) or {}).get(nh,[])]
                     ent["tx"][tot][nt]=[x for k in ms for x in (ent["tx"].get(k) or {}).get(nt,[])]
     return rel
