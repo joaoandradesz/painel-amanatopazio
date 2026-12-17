@@ -10,6 +10,7 @@
      rem  dois titulos que nunca foram pagos e o CSC excluiu (material 22/05 e uniforme 15/09).
    A lista vem de AJUSTES (fora do repo: tem nome de pessoa). Amana e consolidado, index e socios.
    Lote seguinte (17/12): duplicata de jul/26 dos dois pagamentos de 26/06 da obra do Bangalo (o banco so tem o de junho).
+   Lote de 17/12 (pedido do Joao): investimentos da Amana pela competencia (data da nota no Omie), inclusive notas de 2025 pagas em 2026.
    Idempotente.  AJUSTES=<json> [MARCA=<lote>] [ENTS=topazio,consol] GRAVA=1 python3 fidelidade_banco_dez26.py"""
 import os, sys, json, re, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -74,7 +75,7 @@ for arq in ("index.html", "socios.html"):
             r, cc = kpis(A, antes.get("oc"), antes.get("adr")); D["resumo"][e][m] = r; E["comp"][m] = cc; ordena(A)
             print(arq, e, m, "ebitda %.2f -> %.2f | res %.2f -> %.2f" % (antes["ebitda"], r["ebitda"], antes["res"], r["res"]))
         m26 = [str(x) for x in D["anos"]["2026"]["meses"]]; m25 = [str(x) for x in D["anos"]["2025"]["meses"]]
-        for T, ms in (("T", m26), ("TT", m26 + m25)):
+        for T, ms in (("T", m26), ("T25", m25), ("TT", m26 + m25)):
             arv = {}; txa = {}
             for m in ms:
                 Am = E["dre"].get(m) or {}; soma_em(arv, Am); Xm = (E.get("tx") or {}).get(m) or {}
