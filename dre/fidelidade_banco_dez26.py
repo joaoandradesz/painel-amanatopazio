@@ -10,7 +10,7 @@
      rem  dois titulos que nunca foram pagos e o CSC excluiu (material 22/05 e uniforme 15/09).
    A lista vem de AJUSTES (fora do repo: tem nome de pessoa). Amana e consolidado, index e socios.
    Lote seguinte (17/12): duplicata de jul/26 dos dois pagamentos de 26/06 da obra do Bangalo (o banco so tem o de junho).
-   Idempotente.  AJUSTES=<json> [MARCA=<lote>] GRAVA=1 python3 fidelidade_banco_dez26.py"""
+   Idempotente.  AJUSTES=<json> [MARCA=<lote>] [ENTS=topazio,consol] GRAVA=1 python3 fidelidade_banco_dez26.py"""
 import os, sys, json, re, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "publica_set.py")
@@ -38,24 +38,26 @@ def soma(A, cat, dv, cam):
                     if x["cat"] == cat: x["v"] = R2(x["v"] + dv); return
     nome, (t, gg, co) = cam[norm(cat)]
     A.setdefault(t, {}).setdefault(gg, {}).setdefault(co, []).append({"cat": cat, "v": R2(dv)})
-def tira(X, cat, d, v):
+def tira(X, cat, d, v, p=None):
     l = X.get(cat, [])
-    i = next((k for k, t in enumerate(l) if t["d"] == d and abs(t["v"] + v) < 0.005), None)
+    ok = lambda t: t["d"] == d and abs(t["v"] + v) < 0.005
+    i = next((k for k, t in enumerate(l) if ok(t) and (not p or norm(t["p"]).upper().startswith(norm(p).upper()[:12]))), None)
+    if i is None: i = next((k for k, t in enumerate(l) if ok(t)), None)
     assert i is not None, (cat, d, v)
     return l.pop(i)
 
 for arq in ("index.html", "socios.html"):
     s, a, b, D = carrega(PAINEL + arq)
     if D.get(MARCA): print(arq, "ja aplicado"); continue
-    for e in ("amana", "consol"):
+    for e in os.environ.get("ENTS", "amana,consol").split(","):
         E = D["entities"][e]; cam = caminhos(E); nome = lambda c: cam[norm(c)][0]
         meses = set()
         for r in AJ["rem"]:
             m = r["m"]; A = E["dre"][m]; X = E["tx"][m]; c = nome(r["cat"])
-            tira(X, c, r["d"], r["v"]); soma(A, c, r["v"], cam); meses.add(m)
+            tira(X, c, r["d"], r["v"], r.get("p")); soma(A, c, r["v"], cam); meses.add(m)
         for r in AJ["mov"]:
             m = r["m"]; A = E["dre"][m]; X = E["tx"][m]; de, para = nome(r["de"]), nome(r["para"])
-            ln = tira(X, de, r["d"], r["v"]); soma(A, de, r["v"], cam); soma(A, para, -r["v"], cam)
+            ln = tira(X, de, r["d"], r["v"], r.get("p")); soma(A, de, r["v"], cam); soma(A, para, -r["v"], cam)
             X.setdefault(para, []).append(ln); meses.add(m)
         for r in AJ["add"]:
             m = r["m"]; A = E["dre"][m]; X = E["tx"][m]; c = nome(r["cat"])
