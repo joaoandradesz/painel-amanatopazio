@@ -9,7 +9,8 @@
           (o Omie esta errado: gravamos no titulo de marco o pedido do Tiago para o de 09/06).
      rem  dois titulos que nunca foram pagos e o CSC excluiu (material 22/05 e uniforme 15/09).
    A lista vem de AJUSTES (fora do repo: tem nome de pessoa). Amana e consolidado, index e socios.
-   Idempotente.  AJUSTES=<json> GRAVA=1 python3 fidelidade_banco_dez26.py"""
+   Lote seguinte (17/12): duplicata de jul/26 dos dois pagamentos de 26/06 da obra do Bangalo (o banco so tem o de junho).
+   Idempotente.  AJUSTES=<json> [MARCA=<lote>] GRAVA=1 python3 fidelidade_banco_dez26.py"""
 import os, sys, json, re, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "publica_set.py")
@@ -17,7 +18,7 @@ g = {"__file__": _p}; exec(open(_p, encoding="utf-8").read().rsplit("\nmain()", 
 kpis, soma_em, ordena, cats_do_mes, carrega, R2 = g["kpis"], g["soma_em"], g["ordena"], g["cats_do_mes"], g["carrega"], g["R2"]
 PAINEL = os.environ.get("PAINEL", os.path.expanduser("~/painel-amanatopazio/")).rstrip("/") + "/"
 AJ = json.load(open(os.environ["AJUSTES"], encoding="utf-8"))
-MARCA = "fidelidade_banco_17_12_2026"
+MARCA = os.environ.get("MARCA", "fidelidade_banco_17_12_2026")  # um lote, uma marca
 norm = lambda x: re.sub(r"\s+", " ", html.unescape(x or "")).strip()
 
 def tot(A): return R2(sum(x["v"] for t, gs in A.items() for gg, cos in gs.items() for co, l in cos.items() for x in l))
