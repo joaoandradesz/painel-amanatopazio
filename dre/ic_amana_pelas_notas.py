@@ -16,7 +16,8 @@ g={"__file__":os.path.join(os.path.dirname(os.path.abspath(__file__)),"publica_s
 exec(_src.rsplit("\nmain()",1)[0],g)
 kpis,soma_em,ordena,cats_do_mes,carrega,R2=g["kpis"],g["soma_em"],g["ordena"],g["cats_do_mes"],g["carrega"],g["R2"]
 PAINEL=os.environ.get("PAINEL",os.path.expanduser("~/painel-amanatopazio/")).rstrip("/")+"/"
-IC="Compra de Diarias a Topazio"; MESES=("9","10"); ANO="2026"
+IC="Compra de Diarias a Topazio"; MESES=tuple(os.environ.get("MESES","9,10").split(",")); ANO="2026"
+SEM_TITULO={"24","25"}   # nov/26: nota emitida contra a Amana, sem titulo no contas a pagar dela em 23/12
 NO_ADIANT={"12","17","18"}   # sem pagamento que case: no Omie da Amana ainda em 2.01.04
 
 for arq in ("index.html","socios.html"):
@@ -32,7 +33,7 @@ for arq in ("index.html","socios.html"):
                     for x in l:
                         if x["cat"]==IC: x["v"]=-tot; achou=True
         assert achou, "linha %s nao existe na Amana em %s"%(IC,m)
-        am["tx"][m][IC]=[{"d":t["d"],"p":"POUSADA TOPAZIO LTDA"+(" · no Omie da Amana ainda em adiantamento (2.01.04), sem pagamento que case" if t["nf"] in NO_ADIANT else ""),
+        am["tx"][m][IC]=[{"d":t["d"],"p":"POUSADA TOPAZIO LTDA"+(" · no Omie da Amana ainda em adiantamento (2.01.04), sem pagamento que case" if t["nf"] in NO_ADIANT else " · nota ainda sem título no contas a pagar da Amana" if t["nf"] in SEM_TITULO else ""),
                           "nf":t["nf"],"v":-t["v"],"b":""} for t in sorted(nfs,key=lambda t:(t["d"][3:],t["d"][:2]))]
         am["dre_result"][m]=R2(sum(x["v"] for t_,gs in A.items() for g_,cos in gs.items() for co,l in cos.items() for x in l))
         r,c=kpis(A); D["resumo"]["amana"][m]=r; am["comp"][m]=c

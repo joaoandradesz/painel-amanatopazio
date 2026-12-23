@@ -26,6 +26,9 @@ def nz(s):
 # de-para das categorias que o mes trouxe e a arvore de jan-ago nao tinha
 MAN={
  "amana":{
+  # nov/2026: 13º na posicao do Omie; mao de obra extra onde 2025 ja a punha (Pessoal direto)
+  "13º salário":(None,("2. Despesas","11. Fixas","01. Despesas com Pessoal")),
+  "Mão de obra extra":(None,("1. Lucro Bruto","21. Custos","04. Pessoal direto")),
   "Manutenção predial - materiais":(None,("1. Lucro Bruto","21. Custos","13. Manutenção")),
   "Pontuação - Equipe e Diretoria":("Variável",("2. Despesas","11. Fixas","04. Despesas de Vendas e Marketing")),
   "Adiantamentos":(None,("2. Despesas","11. Fixas","01. Despesas com Pessoal")),
@@ -37,6 +40,8 @@ MAN={
   "Variável":(None,("2. Despesas","11. Fixas","04. Despesas de Vendas e Marketing")),
  },
  "topazio":{
+  "13º salário":(None,("2. Despesas","11. Fixas","01. Despesas com Pessoal")),
+  "Transportes SCS":(None,("2. Despesas","11. Fixas","01. Despesas com Pessoal")),
   # padrao definido pelo Tiago em 26/10/2026: premiacao num lugar so, inclusive o
   # historico, dentro de "Pontuacao e Premiacao" em despesa comercial. Substitui a
   # decisao C de 15/10, que a punha em custo direto. Nao mexe em EBITDA (as duas
@@ -260,7 +265,12 @@ def main():
     print("  trava: nenhuma categoria em duas posicoes")
     D["sem_dre"]=[m for m in (D.get("sem_dre") or []) if str(m)!=MES]
     if int(MES) not in D["anos"][ANO]["meses"]: D["anos"][ANO]["meses"]=sorted(D["anos"][ANO]["meses"]+[int(MES)])
-    if MES=="10":
+    if MES=="11":
+        D["fonte"]=("DFC pelo extrato do Omie (jan/26 a 30/11/26 e ago–dez/25) · DRE pelos relatórios oficiais do Omie "
+                    "(jan a jul/26), pela base de títulos do Omie (ago a nov/26; a receita de hospedagem sai da relação "
+                    "de NFS-e autorizadas em out e nov/26 e, na Topázio, também em set/26) e pela base caixa em 2025")
+        D["gerado_em"]=os.environ.get("GERADO_EM","23/12/2026")
+    elif MES=="10":
         D["fonte"]=("DFC pelo extrato do Omie (jan/26 a 31/10/26 e ago–dez/25) · DRE pelos relatórios oficiais do Omie "
                     "(jan a jul/26), pela base de títulos do Omie (ago a out/26; a receita de hospedagem sai da relação "
                     "de NFS-e autorizadas em out/26 e, na Topázio, também em set/26) e pela base caixa em 2025")
