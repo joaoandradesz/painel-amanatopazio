@@ -36,3 +36,15 @@ A diferença entre o saldo do extrato e os lançamentos classificados está numa
 linha com nome — **Movimento não classificado**, no grupo `2.9 Não classificado
 (2025)` — em vez de ficar como buraco. Entre R$ 0,10 e R$ 3.157,98 por mês,
 R$ 3.571,10 no total consolidado. Clicar na linha mostra de onde ela vem.
+
+## Clique x tabela (23/12/2026)
+
+A DRE abre sempre competência e o fluxo abre sempre caixa, com o botão em Caixa
+ou em Competência. `clique_x_tabela.js` roda o clique da própria página nos dois
+regimes. Antes o botão mandava, e "Consultorias" mostrava R$ 6.394,00 em outubro
+e somava R$ 2.519,00 no clique.
+
+## Desenho fixo do relatório (Tiago, 23/12/2026)
+
+A ordem das seções não muda de um mês para o outro. Novidade entra no fim,
+depois do Orçado × realizado, na tela, no menu e no PDF.

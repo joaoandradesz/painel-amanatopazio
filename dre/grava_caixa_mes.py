@@ -52,7 +52,11 @@ DOC={"10":{
 POS_MANUAL={"13º salário":("despesas","2.3 Despesas com Pessoal"),
             "Empréstimo de Sócio":("despesas","3.0 Empréstimos e financiamentos"),
             "Adiantamento de distribuição de lucros":("despesas","3.1 Distribuição de lucros"),
-            "Transportes SCS":("despesas","2.3 Despesas com Pessoal")}
+            "Transportes SCS":("despesas","2.3 Despesas com Pessoal"),
+            "Frete Manutenção Operacional":("despesas","2.1 Fretes")}
+# lacuna conhecida de outubro no Omie (GetNet da Amana): o painel publicou o saldo do
+# extrato (0,00) e o Omie carrega -2.312,20. ponytail: valor fixo; se o CSC lancar, a trava acusa e a linha sai.
+LACUNA={("amana","GetNet"):-2312.20}
 SEM_EXTRATO={k for k,v in DOC.items() if v[1].startswith("SEM EXTRATO")}
 IC_NOME={"amana":"POUSADA TOPAZIO","topazio":"AMANA EMPREENDIMENTOS"}
 PRE={"amana":"Amana · ","topazio":"Topázio · "}
@@ -189,8 +193,9 @@ def main():
                     sf=alvo[0]
                 elif abs(c["fim"])>0.005: sem_doc.append((e,c["nome"],sf,c["fim"]))
             else:
-                assert abs(si-c["ini"])<0.01, "%s %s: saldo publicado %s x Omie %s"%(e,c["nome"],si,c["ini"])
-                assert abs(sf-c["fim"])<0.01
+                lac=LACUNA.get((e,c["nome"]),0)
+                assert abs(si-(c["ini"]-lac))<0.01, "%s %s: saldo publicado %s x Omie %s"%(e,c["nome"],si,c["ini"])
+                assert abs(sf-(c["fim"]-lac))<0.01
             contas.append({"n":c["nome"],"si":R2(si),"sf":R2(sf),"t":c["tipo"]})
         porcat=depara(D,[e])
         mes,det,sem=monta(L,[{k:v for k,v in c.items() if k!="t"} for c in contas],porcat,RENOMES.get(e,{}))
@@ -228,9 +233,10 @@ def main():
         for k in (M,"T","TT"):
             sc["banco"][k]=copy.deepcopy(banco); sc["fora"][k]=copy.deepcopy(fora); sc["comp"][k]=[]
     D["months"]=D["months"]+[int(M)]; D["mes_labels"][M]=ROT[M]
+    D["sem_dre"]=(D.get("sem_dre") or [])+[M]  # mes novo so tem caixa; o publica_set.py tira daqui quando a DRE entra
     # --- trava: nada fora do mes novo mudou
     def tira(X):
-        X=copy.deepcopy(X); X["months"]=None; X["mes_labels"].pop(M,None)
+        X=copy.deepcopy(X); X["months"]=None; X["sem_dre"]=None; X["mes_labels"].pop(M,None)
         for e in ("amana","topazio","consol"):
             for k in (M,"T","TT"):
                 X["entities"][e]["dfc"].pop(k,None); X["entities"][e]["txp"].pop(k,None)
