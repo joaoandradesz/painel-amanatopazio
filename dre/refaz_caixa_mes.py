@@ -53,6 +53,13 @@ DOC={"10":{
  # SEM EXTRATO de 31/10: o saldo e o do Omie. A diferenca para o publicado em setembro
  # (3.521,49) e rendimento de setembro lancado no Omie depois do fechamento de 27/10.
  ("amana","Santander - CDB DI PJ"):(318184.84,"SEM EXTRATO DE 31/10 — saldo do Omie; inclui 3.521,49 de rendimento de setembro lançado depois do fechamento"),
+},"11":{
+ # documentos de 07/12/2026 na pasta NOV 2026 do Drive do cliente (saldo LIQUIDO em 30/11)
+ ("amana","Santander - Aplicação"):(70922.20,"Extrato de Movimento e Posição NOV 26 AMANA (Santander ContaMax), saldo líquido em 30/11"),
+ ("amana","Bradesco - Invest Fácil"):(9294.59,"SALDO INVEST FACIL - EM CCDI NOV 2026 AMANA (Bradesco), valor líquido de novembro"),
+ ("amana","Bradesco - CDB DI PJ"):(80092.39,"Extrato de Investimentos NOV 2026 AMANA (Bradesco CDB), líquido em 30/11"),
+ ("amana","Santander - CDB DI PJ"):(320611.62,"POSIÇÃO EM ABERTO RENDA FIXA NOVEMBRO/26 AMANA: três CDB DI PJ, líquido 50.909,08 + 104.389,05 + 165.313,49"),
+ ("topazio","Santander - Aplicação_Top_40-3"):(1427.56,"Extrato de Movimento e Posição NOV 2026 TOPAZIO (ContaMax), saldo líquido em 30/11"),
 }}.get(M,{})  # mes sem extrato de investimentos: aplicacao fica com o Omie e sai como SEM DOCUMENTO
 # categoria que aparece pela primeira vez no caixa e nao tem par na DRE publicada
 # (as duas primeiras sao "sem DRE" no Omie): grupo do DFC escolhido aqui, nov/26
