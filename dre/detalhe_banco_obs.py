@@ -88,12 +88,24 @@ def base(pasta, e):
                          nf={num(t.get('numero_documento')), num(t.get('numero_documento_fiscal'))} - {''})
                 r['f'] = fichas(' '.join(nm) + ' ' + r['o'])
                 for w in {cent(t['valor_documento'])} | {cent(k['valor']) for k in t.get('categorias') or []}: comp.append(dict(r, v=w, id=t['codigo_lancamento_omie']))
+    # fatura de cartao baixada compra a compra: a observacao da baixa e a mesma em todas; vale a do
+    # titulo pago naquele dia, daquele fornecedor e naquele valor
+    pago = {(x['nCodTitulo'], x['dDtPagamento']) for v in le('baixas').values() for x in v}
+    tit = [t for v in le('pagar').values() for t in v if t.get('observacao')]
+    cart = collections.defaultdict(list); por = collections.defaultdict(list)
+    for t in tit: por[t['codigo_lancamento_omie']].append(t)
+    for i, d in sorted(pago):
+        for t in por.get(i, ()): cart[t['codigo_cliente_fornecedor'], cent(t['valor_documento']), d].append(t['observacao'])
     for k, v in le('extrato').items():
         for x in v:
             if x.get('cSituacao') in (None, 'Previsto') or not x.get('nValorDocumento'): continue
             n = html.unescape(x.get('cDesCliente') or x.get('cRazCliente') or '')
             r = dict(d=data(x['dDataLancamento']), nomes={norm(n)[:40]} - {''}, sg=1 if x.get('cNatureza') == 'R' else -1, c=cc.get(k.split()[0], ''),
                      o=str(x.get('cObservacoes') or ''), nf={num(x.get('cNumero'))} - {''}, v=cent(x['nValorDocumento']), id='x%s' % x['nCodLancamento'])
+            if r['o'].startswith('FATURA BRADESCO - DEBITO'):
+                q = cart.get((x.get('nCodCliente'), r['v'], x['dDataLancamento']))
+                q = q.pop(0) if q else ''
+                if q and not q.startswith('Incluído a partir'): r['o'] = q
             r['f'] = fichas(n + ' ' + r['o'])
             cx.append(r)
             if x.get('cOrigem') not in ('Conta Paga', 'Conta Recebida'): comp.append(r)     # avulso: nao tem titulo
