@@ -54,7 +54,7 @@ BLOB=json.dumps({"meta":{**{k:D[k] for k in ("hoje","fim","ancora","gerado")},"c
                           "est_gerado":EST.get("gerado"),
                           "ota_fonte":OTA.get("_fonte"),"ota_atualizado":OTA.get("atualizado"),
                           "est_nota":("Estimativa: despesas recorrentes pela média de ago–out e receita pelas "
-                                      "reservas vendidas (jan e fev: receita do mesmo mês de 2026, Amana + Topázio); some o que o CSC lançar. Aparece tracejada e "
+                                      "reservas já vendidas (Relatório Comercial de 23/12/2026); some o que o CSC lançar. Aparece tracejada e "
                                       "separada do que está lançado no Omie.")},
                  "deparar":D.get("deparar"),
                  "horizonte":D.get("horizonte",90),
