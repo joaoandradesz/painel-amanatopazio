@@ -161,6 +161,9 @@ if __name__=="__main__":
     D=coleta(H)
     # compara com o retrato da rodada anterior ANTES de gravar o de hoje
     D["deparar"]=historia.compara(D)
+    sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from mascara import mascara              # repositorio publico: sem CPF, telefone ou e-mail
+    D=mascara(D)
     foto=historia.salva(D)
     print("  retrato guardado: historico/%s%s"%(foto,"" if D["deparar"] else "  (primeira rodada, nada a comparar)"))
     json.dump(D,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"dados_caixa.json"),"w"),ensure_ascii=False)

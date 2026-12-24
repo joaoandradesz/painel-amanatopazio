@@ -9,6 +9,8 @@ consolidado, e repetir o texto dobraria a pagina. O campo b NAO muda: a tabela "
 meio" soma por ele. Trava: tirando c, o, ctas e obs, o D tem que ser identico ao de antes.
 """
 import collections, datetime, html, json, os, re, sys, unicodedata
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import mascara
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # a pagina e publica: o que identifica ou da acesso a pessoa nao vai junto
 MASC = [(re.compile(r'\S+@\S+'), '[e-mail]'),
@@ -55,7 +57,7 @@ def limpa(s):
 def cent(v): return int(round(abs(v or 0) * 100))
 def data(s): return datetime.date(int(s[6:10]), int(s[3:5]), int(s[:2]))
 def norm(s): return re.sub(r'[^A-Z0-9]+', ' ', unicodedata.normalize('NFKD', html.unescape(str(s or ''))).encode('ascii', 'ignore').decode().upper()).strip()
-def num(s): return re.sub(r'\D', '', str(s or '')).lstrip('0')
+def num(s): return re.sub(r'\D', '', mascara.texto(str(s or ''))).lstrip('0')     # o painel guarda CPF mascarado: comparar igual
 VAZIAS = set('LTDA EIRELI COMERCIO SERVICOS SERVICO DISTRIBUIDORA SILVA SANTOS PAGAMENTO PAGAMENTOS PARA CLIENTE CLIENTES CONSUMIDOR DIVERSOS TOMADOR BRASIL EMPREENDIMENTOS TRANSF NOTA'.split())
 def fichas(s): return {w for w in norm(s).split() if len(w) > 3 and not w.isdigit() and w not in VAZIAS}
 
