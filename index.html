@@ -1019,12 +1019,14 @@ const temDre=m=>!SEMDRE.includes(String(m));
 const MD=()=>MS().filter(temDre);
 /* Ressalva do mes em andamento (Tiago, 02/12/2026): vai onde o mes aparece, na tela e no PDF.
    ponytail: a ressalva por mes e texto fixo. Quando o mes fechar ele sai de D.sem_dre e a ressalva some sozinha. */
-const AVISO_AND=m=>MLL[+m].replace(/^./,c=>c.toUpperCase())+'/'+String(anoDe(m)).slice(2)+' incompleto e não auditado — classificações podem mudar';
-const RESSALVA_AND={'11':'Omie lido em 23/12/2026. Amana: da fatura do cartão Bradesco paga em 10/11 (R$ 17.802,35), R$ 899,72 ainda estão sem categoria definida, na linha Fatura de cartão de crédito do caixa. DRE: não há guia dos tributos federais da Amana fora do Simples, então eles não estão no mês; não há conta de energia da Topázio lançada em novembro; as faturas de cartão da Amana (R$ 32.176,66) estão em linha única, sem abrir por gasto',
+const AVISO_AND=m=>temDre(m)?'DRE de '+MLL[+m]+'/'+String(anoDe(m)).slice(2)+' incompleta e não auditada — classificações podem mudar':MLL[+m].replace(/^./,c=>c.toUpperCase())+'/'+String(anoDe(m)).slice(2)+' incompleto e não auditado — classificações podem mudar';
+const RESSALVA_AND={'11':'Omie lido em 23/12/2026. Na Amana, falta abrir por gasto a fatura do cartão Santander (R$ 17.072,58, em linha única) e identificar R$ 2.359,85 de compras do cartão Bradesco; não há guia dos tributos federais da Amana fora do Simples, então eles não estão no mês. Na Topázio, não há conta de energia lançada em novembro',
  '12':'Omie lido em 23/12/2026, lançamentos até 21/12, ainda sem extrato do mês. O saldo negativo de dezembro é o do Omie, não o do banco: na Amana os pagamentos estão lançados e os recebimentos de hospedagem e de cartão ainda não'};
 /* nov/26 entrou na DRE em 23/12 ainda com pontos em aberto: a ressalva fica enquanto o mes estiver em RESSALVA_AND. */
 const emAnd=m=>!temDre(m)||!!RESSALVA_AND[String(m)];
 const andam=()=>MS().filter(emAnd);
+/* no caixa so esta em andamento o mes sem DRE: nov/26 bate com os extratos (24/12/2026) */
+const emAndCx=m=>!temDre(m), emAndR=m=>REGIME==='caixa'?emAndCx(m):emAnd(m);
 /* Taxa de servico separada da hospedagem (Tiago, 02/12/2026; planilha do Joao, 07/12/2026):
    Taxa toda na Amana (Joao, 09/12/2026): em cada mes de 2026 a taxa e a TAXA da planilha, tirada da
    receita de hospedagem da Amana; a Topazio nao tem taxa (fatura diarias a Amana). dre/taxa_so_amana.py.
@@ -1060,7 +1062,7 @@ function renderPills(){
   const abas=[['2025','2025'],['2026','2026'],['tudo','Tudo']].filter(([k])=>k!=='2025'||M25.length)
     .map(([k,r])=>`<button class="ano ${ANO===k?'on':''}" onclick="setAno('${k}')">${r}</button>`).join('');
   const tot=TOT(), rotT=ANO==='tudo'?'Todo o período':'Total '+ANO;
-  const meses=MS().map(m=>`<button data-m="${m}" class="${String(m)===MES?'on':''}" onclick="setMonth(${m})" title="${!emAnd(m)?'':AVISO_AND(m)}">${ANO==='tudo'?mesAno(m):ML[m]}${!emAnd(m)?'':' <i>em andamento</i>'}</button>`).join('');
+  const meses=MS().map(m=>`<button data-m="${m}" class="${String(m)===MES?'on':''}" onclick="setMonth(${m})" title="${!emAndR(m)?'':AVISO_AND(m)}">${ANO==='tudo'?mesAno(m):ML[m]}${!emAndR(m)?'':' <i>'+(temDre(m)?'DRE ':'')+'em andamento</i>'}</button>`).join('');
   document.getElementById('mespills').innerHTML=`<span class="anos">${abas}</span>`+meses+
     `<button data-m="${tot}" class="total ${MES===tot?'on':''}" onclick="setMonth('${tot}')">${rotT}</button>`;
 }
@@ -1331,7 +1333,7 @@ function renderAcqSummary(){   // caixas retiradas; sai sem fazer nada
 /* report tables */
 function setRegime(r){if(r!=='caixa'&&!temDre(MES))r='caixa';REGIME=r;
   document.querySelectorAll('#regsw button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
-  renderKpis();renderWaterfall();}
+  renderPills();renderKpis();renderWaterfall();}
 function xtog(tr){tr.classList.toggle('open');const n=tr.nextElementSibling;if(n&&n.classList.contains('x-detail'))n.classList.toggle('open');}
 /* conta que pagou e observacao do Omie: indices de D.ctas e D.obs, gravados por
    dre/detalhe_banco_obs.py. t.b continua sendo o campo que as somas por meio leem. */
@@ -1459,7 +1461,7 @@ function cellTd(v,cat,mk,isTot,mi,sinal){const z=Math.abs(v)<0.005;
   const attr=clic?` data-cat="${String(cat).replace(/"/g,'&quot;')}" data-mk="${mk}"`:'';
   const pct=(AVM&&mi!=null&&!z)?avPct(v,AVM[mi],sinal):'';
   return `<td class="${cls}"${attr}>${z?'–':fmt(v)}${pct}</td>`;}
-function matrixHead(ms){return `<thead><tr><th class="l">Categoria</th>${(ms||MS()).map(m=>`<th>${ML[m]}${!emAnd(m)?'':`<br><small style="color:#B91C1C" title="${AVISO_AND(m)}">em andamento · incompleto e não auditado</small>`}</th>`).join('')}<th class="tt">Total</th><th class="av">AV %</th></tr></thead>`;}
+function matrixHead(ms,em=emAnd){return `<thead><tr><th class="l">Categoria</th>${(ms||MS()).map(m=>`<th>${ML[m]}${!em(m)?'':`<br><small style="color:#B91C1C" title="${AVISO_AND(m)}">em andamento · incompleto e não auditado</small>`}</th>`).join('')}<th class="tt">Total</th><th class="av">AV %</th></tr></thead>`;}
 function mrowS(cls,label,vals,tot){const S=(cls==='ebit'||cls==='res');
   return `<tr class="${cls}"><td class="l">${label}</td>${vals.map((v,i)=>cellTd(v,null,null,false,i,S)).join('')}<td class="tt ${tot<0?'neg':''}">${fmt(tot)}</td>${avTd(tot,undefined,false,S)}</tr>`;}
 
@@ -1557,10 +1559,10 @@ function saldoLinhaM(pre,id,label,key,mode){
 }
 
 function renderFC(){
-  document.getElementById('fcHead').textContent=`Fluxo de caixa · ${clabel()} · ${isT()?rangeTxt(MS()):mesLongo(MES)}${!isT()&&emAnd(MES)?' · em andamento · '+AVISO_AND(MES):''}`;
+  document.getElementById('fcHead').textContent=`Fluxo de caixa · ${clabel()} · ${isT()?rangeTxt(MS()):mesLongo(MES)}${!isT()&&emAndCx(MES)?' · em andamento · '+AVISO_AND(MES):''}`;
   const bx=document.getElementById('fcbody');
   if(isT()){bx.closest('table').classList.add('hide');renderFCMatrix();
-    document.getElementById('fcNote').innerHTML=`${andam().length?avisoAndHtml(andam())+'<br>':''}<b>Regime de caixa.</b> Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária; os saldos conferem com os extratos, conta a conta, conta a conta, em todos os meses. Clique em <b>Saldo inicial</b> ou <b>Saldo final</b> para abrir por empresa e por conta corrente. Clique na setinha para abrir os níveis; clique num número para ver os lançamentos.${NOTA_SN(MS())}`;return;}
+    document.getElementById('fcNote').innerHTML=`${MS().some(emAndCx)?avisoAndHtml(MS().filter(emAndCx))+'<br>':''}<b>Regime de caixa.</b> Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária; os saldos conferem com os extratos, conta a conta, conta a conta, em todos os meses. Clique em <b>Saldo inicial</b> ou <b>Saldo final</b> para abrir por empresa e por conta corrente. Clique na setinha para abrir os níveis; clique num número para ver os lançamentos.${NOTA_SN(MS())}`;return;}
   bx.closest('table').classList.remove('hide');document.getElementById('fcMatrix').innerHTML='';
   const dfc=dfcM();let H='';const pre='fcs';avSetM(null);
   avSet(fcGroupsSec(MES,['1.']).reduce((a,[s,g,gd])=>a+gd.total,0));
@@ -1579,7 +1581,7 @@ function renderFC(){
   H+=`<tr class="x-result"><td>= Geração de caixa final <span style="font-weight:500;color:rgba(255,255,255,.72)">· após investimento, empréstimo e não operacional</span></td><td class="v ${NC(dfc.resultado)}">${fmt(dfc.resultado)}</td>${avTd(dfc.resultado,undefined,false,true)}<td class="c"></td></tr>`;
   H+=saldoLinha('fcs','sf','Saldo final','acumulado');
   bx.innerHTML=H;
-  document.getElementById('fcNote').innerHTML=`${emAnd(MES)?avisoAndHtml([MES])+'<br>':''}<b>Regime de caixa · ${mesLongo(MES)}.</b>${anoDe(MES)===2025?' <b>Fonte 2025:</b> base conciliada com os extratos, saldos do Relatório Gerencial.':''}${String(MES)==='9'?' <b>Setembro está em andamento</b> — extrato até '+(D_ATE_SET)+'. Conferido contra os extratos <b>consolidados</b> do Santander e do Bradesco: na Topázio, a conta corrente já fecha em zero igual ao extrato; falta reclassificar R$ 56.741,56 de resgate do ContaMax que entraram na categoria Rendimentos sem a perna de saída na aplicação — são transferência entre conta e aplicação, por isso ficam fora do fluxo, e a diferença não conciliada abaixo zera quando a contrapartida for lançada na tela do Omie. Na Amana, <b>todas as contas bancárias já fecham com o extrato</b> em 30/09: Santander em zero na conta corrente e R$ 236.178,41 no ContaMax, Bradesco em R$ 1,00 com R$ 78.811,59 no CDB, InfinitePay R$ 11.921,00 e Mercado Pago R$ 632,55. A conta GetNet ficou em -R$ 57.369,61 porque as vendas de cartão de 26 a 30/09 ainda não entraram — ela é recebível de cartão, não banco, e se acerta quando o arquivo da GetNet for importado. Na Topázio falta reclassificar R$ 56.741,56 de resgate do ContaMax, que é a diferença não conciliada abaixo.':''}${!isT()&&!temDre(MES)?' <b>Mês em andamento</b> — é o caixa como está no Omie em 23/12/2026. As contas correntes do Santander (Amana e Topázio) fecham com o extrato do banco em 30/11, e as aplicações fecham no saldo líquido dos extratos de investimento de novembro. A conta GetNet da Amana começa e termina novembro em -R$ 2.312,20 no Omie (no painel, outubro fechou em zero): houve alteração em outubro depois da publicação. Taxa de serviço de novembro pela planilha: R$ 45.159,79 sobre R$ 573.415,59 de notas (7,88%), as mesmas 87 notas válidas do Portal Nacional da NFS-e; entra separada na DRE quando novembro fechar.':''} Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária. Clique na setinha para abrir cada nível e nos lançamentos.${NOTA_SN([MES])}`;
+  document.getElementById('fcNote').innerHTML=`${emAndCx(MES)?avisoAndHtml([MES])+'<br>':''}<b>Regime de caixa · ${mesLongo(MES)}.</b>${anoDe(MES)===2025?' <b>Fonte 2025:</b> base conciliada com os extratos, saldos do Relatório Gerencial.':''}${String(MES)==='9'?' <b>Setembro está em andamento</b> — extrato até '+(D_ATE_SET)+'. Conferido contra os extratos <b>consolidados</b> do Santander e do Bradesco: na Topázio, a conta corrente já fecha em zero igual ao extrato; falta reclassificar R$ 56.741,56 de resgate do ContaMax que entraram na categoria Rendimentos sem a perna de saída na aplicação — são transferência entre conta e aplicação, por isso ficam fora do fluxo, e a diferença não conciliada abaixo zera quando a contrapartida for lançada na tela do Omie. Na Amana, <b>todas as contas bancárias já fecham com o extrato</b> em 30/09: Santander em zero na conta corrente e R$ 236.178,41 no ContaMax, Bradesco em R$ 1,00 com R$ 78.811,59 no CDB, InfinitePay R$ 11.921,00 e Mercado Pago R$ 632,55. A conta GetNet ficou em -R$ 57.369,61 porque as vendas de cartão de 26 a 30/09 ainda não entraram — ela é recebível de cartão, não banco, e se acerta quando o arquivo da GetNet for importado. Na Topázio falta reclassificar R$ 56.741,56 de resgate do ContaMax, que é a diferença não conciliada abaixo.':''}${!isT()&&!temDre(MES)?' <b>Mês em andamento</b> — é o caixa como está no Omie em 23/12/2026. As contas correntes do Santander (Amana e Topázio) fecham com o extrato do banco em 30/11, e as aplicações fecham no saldo líquido dos extratos de investimento de novembro. A conta GetNet da Amana começa e termina novembro em -R$ 2.312,20 no Omie (no painel, outubro fechou em zero): houve alteração em outubro depois da publicação. Taxa de serviço de novembro pela planilha: R$ 45.159,79 sobre R$ 573.415,59 de notas (7,88%), as mesmas 87 notas válidas do Portal Nacional da NFS-e; entra separada na DRE quando novembro fechar.':''} Recebimentos → custos → despesas → investimentos → geração de caixa. Considera apenas o que transitou por conta bancária. Clique na setinha para abrir cada nível e nos lançamentos.${NOTA_SN([MES])}`;
 }
 function fcSection(pre,sid,label,prefixes){
   const S=pre+'-'+sid;
@@ -1637,7 +1639,7 @@ function renderFCMatrix(){
   const months=MS();const pre='fcm';
   const entM=MS().map(m=>fcGroupsSec(String(m),['1.']).reduce((x,[s,g,gd])=>x+gd.total,0));
   avSet(entM.reduce((a,v)=>a+v,0)); avSetM(entM);
-  let H=matrixHead()+'<tbody>';
+  let H=matrixHead(null,emAndCx)+'<tbody>';
   H+=saldoLinhaM('fcm','si','Saldo inicial','saldo_inicial','first');
   H+=linhaEntradaAjustadaM();
   H+=fcSectionM(pre,'entradas','(+) Recebimentos',['1.']);
