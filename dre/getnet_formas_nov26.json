@@ -1,0 +1,190 @@
+{
+"amana": [
+[
+"Mastercard Crédito",
+"Venda Parcelado Loja E-Commerce",
+49,
+118634.15,
+-3352.26,
+115281.89
+],
+[
+"Mastercard Crédito",
+"Venda Crédito A Vista",
+17,
+93610.12,
+-1769.23,
+91840.89
+],
+[
+"Visa Crédito",
+"Cancelamento De Venda",
+2,
+-5077.92,
+138.62,
+-4939.3
+],
+[
+"Visa Crédito",
+"Venda Parcelado Loja E-Commerce",
+37,
+92212.14,
+-2581.68,
+89630.46
+],
+[
+"Visa Crédito",
+"Venda Crédito A Vista",
+3,
+9507.69,
+-179.7,
+9327.99
+],
+[
+"Elo Crédito",
+"Venda Parcelado Loja E-Commerce",
+4,
+7176.6,
+-230.21,
+6946.39
+],
+[
+"Mastercard Crédito",
+"Venda Crédito À Vista E-Commerce",
+7,
+68829.68,
+-1645.03,
+67184.65
+],
+[
+"Mastercard Crédito",
+"Chargeback",
+2,
+-2417.9,
+0.0,
+-2417.9
+],
+[
+"Visa Crédito",
+"Venda Crédito À Vista E-Commerce",
+2,
+9335.88,
+-223.13,
+9112.75
+],
+[
+"Amex Crédito",
+"Venda Crédito À Vista E-Commerce",
+1,
+23450.54,
+-912.23,
+22538.31
+],
+[
+"Mastercard Crédito",
+"Cancelamento De Venda",
+1,
+-1812.26,
+54.36,
+-1757.9
+]
+],
+"topazio": [
+[
+"Amex Crédito",
+"Venda Crédito A Vista",
+3,
+2448.0,
+-86.42,
+2361.58
+],
+[
+"Mastercard Débito",
+"Venda Débito A Vista",
+6,
+907.95,
+-11.73,
+896.22
+],
+[
+"Visa Crédito",
+"Venda Crédito A Vista",
+23,
+2643.98,
+-53.68,
+2590.3
+],
+[
+"Mastercard Crédito",
+"Venda Crédito A Vista",
+29,
+2467.0,
+-50.08,
+2416.92
+],
+[
+"Mastercard Débito",
+"Trans Excedentes Plat Digital",
+1,
+-60.0,
+0.0,
+-60.0
+],
+[
+"Mastercard Débito",
+"Compensacao De Valores Em Aberto",
+1,
+60.0,
+0.0,
+60.0
+],
+[
+"Mastercard Crédito",
+"Compensacao De Valores Em Aberto",
+1,
+-60.0,
+0.0,
+-60.0
+],
+[
+"Visa Crédito",
+"Venda Parcelado Loja",
+1,
+3310.68,
+-72.51,
+3238.17
+],
+[
+"Visa Débito",
+"Venda Débito A Vista",
+3,
+494.0,
+-6.37,
+487.63
+],
+[
+"Visa Débito",
+"Compra Cartão Pre-Pago Visd",
+1,
+27.0,
+-0.35,
+26.65
+],
+[
+"Mastercard Crédito",
+"Cashback Oferta Getnet",
+1,
+1.42,
+0.0,
+1.42
+],
+[
+"Elo Débito",
+"Venda Débito A Vista",
+1,
+32.0,
+-0.67,
+31.33
+]
+]
+}

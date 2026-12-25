@@ -12,9 +12,8 @@ foi lancado mas acontece todo mes. Nada aqui grava no Omie.
    menos o que ja esta lancado (titulo ou agenda) na mesma categoria naquele
    mes, nunca abaixo de zero. Cai no dia tipico: mediana dos dias de pagamento,
    ponderada pelo valor.
-2. RECEITA. Amana: vendas previstas por competencia do relatorio comercial
-   (jan/fev 2027: receita bruta do mesmo mes de 2026, Amana + Topazio),
-   proporcional aos dias da janela, menos o que ja e titulo ou agenda da GetNet
+2. RECEITA. Amana: reservas ja vendidas, por competencia, do relatorio
+   comercial (dez/26, jan e fev/27: posicao de 23/12/2026), proporcional aos dias da janela, menos o que ja e titulo ou agenda da GetNet
    nesses dias, menos a taxa de cartao. Boldro: venda media por dia da semana
    nas ultimas 8 semanas do 3LM, liquida da MDR, com o prazo de credito que o
    extrato mostra (cartao no dia util seguinte, PIX no dia, dinheiro fica no
@@ -65,13 +64,11 @@ INTER = ('BOLDRO PRAIA', 'YO NORONHA', 'POUSADA TOPAZIO', 'AMANA EMPREENDIMENTOS
 # bancos fechados no horizonte (cartao credita no dia util seguinte)
 FERIADOS = {datetime.date(2026, 12, 25), datetime.date(2027, 1, 1),
             datetime.date(2027, 2, 8), datetime.date(2027, 2, 9)}
-# Amana: "Vendas Prev Competencia (Checkout)", relatorio comercial de outubro, pag. 3
-AMANA_COMP = {'2026-11': 474249.81, '2026-12': 299253.65,
-              # jan/fev 2027: o relatorio comercial so traz 2027 somado. Base = receita bruta
-              # do mesmo mes de 2026 no painel, Amana + Topazio (a Topazio faturava direto ate abril).
-              # ponytail: sazonalidade pura, sem crescimento; trocar pela previsao mensal quando vier.
-              '2027-01': 904819.76, '2027-02': 444242.51}
-AMANA_BASE_2026 = {'2027-01', '2027-02'}
+# Amana: "Receita competencia", Relatorio Comercial Diario de 23/12/2026, pag. 5.
+# Joao, 24/12/2026: jan e fev so pelo que ja esta vendido (antes era a receita do
+# mesmo mes de 2026). Trocar os valores e AMANA_POS a cada relatorio novo.
+AMANA_POS = '23/12/2026'
+AMANA_COMP = {'2026-12': 584330.96, '2027-01': 474583.96, '2027-02': 140474.60}
 
 
 def mes_rot(m):
@@ -323,27 +320,25 @@ def receita_amana(x, H, F):
         liq = bruto * (1 - taxa)
         linhas.append({'mes': mes_rot(m), 'comp': comp, 'dias': len(ds), 'de': ult.day,
                        'proporcional': R2(prop), 'lancado': R2(lan), 'estimado': R2(liq)})
-        fonte = ('Receita bruta de %s/2026 no painel (Amana + Topázio, mesmo mês do ano passado; o relatório '
-                 'comercial só traz 2027 somado)' % mes_rot(m) if m in AMANA_BASE_2026 else
-                 'Vendas previstas por competência em %s no relatório comercial de outubro' % mes_rot(m))
+        fonte = 'Reservas já vendidas com competência em %s, pelo Relatório Comercial de %s' % (mes_rot(m), AMANA_POS)
         calc = ('%s: R$ %s. '
                 'Proporcional aos %d de %d dias do mês dentro da janela: R$ %s. Já lançado no Omie nesses '
                 'dias (título a receber ou agenda da GetNet): R$ %s. Sobra R$ %s, menos a taxa de cartão '
-                'de %.2f%% = R$ %s, espalhado por igual: R$ %s por dia.'
-                % (fonte, fm(comp), len(ds), ult.day, fm(prop), fm(lan), fm(bruto), taxa * 100,
+                'de %s%% = R$ %s, espalhado por igual: R$ %s por dia.'
+                % (fonte, fm(comp), len(ds), ult.day, fm(prop), fm(lan), fm(bruto), fm(taxa * 100),
                    fm(liq), fm(liq / len(ds))))
         for d in ds:
             if liq > 0:
-                itens.append({'lado': 'receber', 'd': br(d), 'nome': ('Estimativa · mesmo mês de 2026' if m in AMANA_BASE_2026 else 'Estimativa · reservas vendidas'),
+                itens.append({'lado': 'receber', 'd': br(d), 'nome': 'Estimativa · reservas vendidas',
                               'cat': 'Receita de Hospedagem', 'v': R2(liq / len(ds)),
                               'fonte': 'estimado', 'calc': calc})
-    prem = {'texto': ('Vendas previstas por competência (checkout) do relatório comercial de outubro: '
-                      'nov R$ 474.249,81 e dez R$ 299.253,65. Cada mês proporcional aos dias dentro da janela, '
-                      'menos o que já é título a receber ou agenda da GetNet nesses dias, menos a taxa de '
-                      'cartão de %.2f%% (a da agenda da GetNet), espalhado por igual. Janeiro e fevereiro: o relatório '
-                      'só traz 2027 somado (R$ 334.034,63), então a base é a receita bruta do mesmo mês de 2026 '
-                      'no painel, Amana + Topázio (jan R$ 904.819,76, fev R$ 444.242,51), sem crescimento. Competência '
-                      'não é caixa: reserva paga antes já entrou e não volta a entrar.' % (taxa * 100)),
+    prem = {'texto': ('Reservas já vendidas, por competência, pelo Relatório Comercial de %s: %s. Cada mês '
+                      'proporcional aos dias dentro da janela, menos o que já é título a receber ou agenda da '
+                      'GetNet nesses dias, menos a taxa de cartão de %s%% (a da agenda da GetNet), espalhado por '
+                      'igual. Venda que ainda não aconteceu não entra. Competência não é caixa: reserva paga antes '
+                      'já entrou e não volta a entrar.'
+                      % (AMANA_POS, ', '.join('%s R$ %s' % (mes_rot(m), fm(v)) for m, v in sorted(AMANA_COMP.items())),
+                         fm(taxa * 100))),
             'meses': linhas}
     return itens, prem
 

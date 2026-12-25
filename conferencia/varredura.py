@@ -100,6 +100,11 @@ for e in E:
                     for c,v in pc.items():
                         if abs(R2(v))>0.005 and not det.get(c) and c not in SEM_CLIQUE:
                             chk("lista_vazia","", "%s %s %s = %s e a lista esta vazia"%(e,m,c[:28],f(v)))
+print("H) sem CPF, telefone ou e-mail aberto")
+import os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mascara import mascara
+chk("mascara", mascara(D)==D, "rode python3 mascara.py --aplica")
+
 print()
 print("RESUMO:",dict(falhas) if falhas else "nenhuma falha")
 sys.exit(1 if falhas else 0)
