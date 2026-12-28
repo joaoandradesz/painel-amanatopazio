@@ -23,7 +23,8 @@ C = {'cr': {'lido': lido(cr), 'mes': [[M(r[0])] + [n(v) for v in r[1:8]] for r i
             'mes': [[M(r[0])] + [n(v) for v in r[1:5]] for r in L(ad, 'Mês a mês')],
             'res': [[str(r[0]), D(r[2]), D(r[3])] + [n(v) for v in r[4:8]] + [r[8] or ''] + [n(v) for v in r[9:13]] + [r[13] or '', r[14] or ''] for r in L(ad, 'Por reserva')],
             'sem': [[D(r[0]), r[3], n(r[1]), n(r[2])] for r in L(ad, 'Sem reserva')],
-            'nrc': [[D(r[0]), str(r[2]), n(r[1]), r[4], r[5]] for r in L(ad, 'Recibo sem dinheiro')]}}
+            'nrc': [[D(r[0]), str(r[2]), n(r[1]), r[4], r[5]] for r in L(ad, 'Recibo sem dinheiro')],
+            'apu': [[str(r[0]), D(r[2]), D(r[3]), n(r[6]), n(r[7]), r[8] or '', r[9] or 'a apurar'] for r in L(ad, 'Canceladas a apurar') if r[0] != 'Total']}}
 # ---- trava: cada numero clicavel e a soma da lista que ele abre
 def bate(o, a, b): assert abs(a - b) < .02, (o, round(a, 2), round(b, 2))
 c, a = C['cr'], C['ad']; s = lambda L, i, k=None, j=0: sum(x[i] for x in L if k is None or x[j][:7] == k)
@@ -39,6 +40,8 @@ for k, (cq, cv, cs, ct) in enumerate(((1, 2, 6, 7), (3, 4, 11, 12))):
     bate('sem reserva', sum(x[2] - x[3] for x in a['sem'] if x[0] <= iso(a['dia'][k])), lin['Dinheiro sem reserva identificada'][cv])
     bate('total', sum(x[cv] for x in a['sit'][2:-1]), a['sit'][-1][cv])
 for r in a['res']: bate('reserva ' + r[0], r[3] - r[4] - r[5], r[6]); bate('reserva ' + r[0], r[8] - r[9] - r[10], r[11])
+res = {r[0]: r for r in a['res']}; [bate('cancelada ' + x[0], x[4], res[x[0]][11]) for x in a['apu']]
+assert {r[0] for r in a['res'] if r[12] == a['sit'][1][0]} <= {x[0] for x in a['apu']}, 'cancelada fora da lista a apurar'
 bate('novembro', a['mes'][-1][3], a['sit'][2][2])
 txt = json.dumps(C, ensure_ascii=False, separators=(',', ':')); assert mascara(C) == C and '<' not in txt
 nomes = {str(r[i]).upper() for w, i in (('Por reserva', 1), ('Sem reserva', 7), ('Recibo sem dinheiro', 3), ('Notas', 4)) for r in L(ad, w) if r[i] and len(str(r[i])) > 6}
@@ -53,6 +56,7 @@ CSS = '''<style>
 .ctl .lk{font:inherit;color:inherit;background:none;border:0;border-bottom:1px dashed #9AA1AE;cursor:pointer;padding:0}
 .ctl .lk:hover{color:var(--orange);border-color:var(--orange)}
 .ctl tr.tot td,#cellModalBody tr.tot td{background:#F6F7F9;font-weight:800;border-top:1px solid #FDBA74}
+.ctl .xtbl td.tx{color:#1F2937;min-width:280px;white-space:normal}
 .ctl .tbl-wrap{margin:0}.ctl .kpi-row{margin:0 0 6px}
 .cbus{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .cbus input{font:inherit;font-size:14px;padding:10px 14px;border:1px solid #C9CED8;border-radius:9px;width:230px}
@@ -79,9 +83,9 @@ const tr=(c,t)=>`<tr${t?' class="tot"':''}>${c.join('')}</tr>`;
 const kpi=(l,v,d,a)=>`<div class="kpi${a?' accent':''}"><div class="lab">${l}</div><div class="v">${f(v)}</div><div class="d">${d}</div></div>`;
 const c=C.cr,a=C.ad;
 function credito(){
-  const u=c.mes[c.mes.length-1],R=c.rep.filter(x=>x[3]>.005),ex=c.nf.filter(x=>x[5]>.005);
+  const u=c.mes[c.mes.length-1],R=c.rep.filter(x=>x[3]>.005),ex=c.nf.filter(x=>x[5]>.005),P=c.nf.filter(x=>/papel/i.test(x[3]));
   return '<div class="kpi-row">'+kpi('Falta faturar',u[7],'posição de '+c.lido,1)+kpi('Repassado sem nota própria',S(R,3),'desde maio de 2026')+kpi('Abatido por nota extra',S(ex,5),ex.length+' notas: '+ex.map(x=>x[0]).join(', '))+'</div>'+
-  '<p class="repnote">Cada repasse da Amana soma e cada nota da Topázio abate. A nota sem repasse do mesmo valor é a “nota extra”: ela abate o crédito mais antigo. Parte do saldo pode ser hospedagem que ainda vai acontecer.</p>'+
+  '<p class="repnote">'+(P.length?'Maio inclui '+P.length+' notas em papel do talão da Topázio, que somam '+f(S(P,2))+' e ainda não estão no Omie. ':'')+'Cada repasse da Amana soma e cada nota da Topázio abate. A nota sem repasse do mesmo valor é a “nota extra”: ela abate o crédito mais antigo. Parte do saldo pode ser hospedagem que ainda vai acontecer.</p>'+
   '<h3>Mês a mês</h3>'+tab(['<Mês do repasse','Repassado','Com nota própria','Sem nota própria','Já abatido','Falta faturar','Notas emitidas no mês','Saldo no fim do mês'],
    c.mes.map(m=>tr([T(ms(m[0])),lk(m[1],'rep',m[0]),N(m[2]),lk(m[3],'rep',m[0],'1'),N(m[4]),N(m[5]),lk(m[6],'nfT',m[0]),N(m[7])])).concat(tr([T('Total')].concat([1,2,3,4,5,6].map(i=>N(S(c.mes,i))),N(u[7])),1)))+
   '<h3>Notas que abateram crédito antigo</h3>'+tab(['<Nota','<Emissão','<Período escrito na nota','Valor da nota','Abateu'],
@@ -98,7 +102,10 @@ function adiant(){
    s.map((x,i)=>tr([T(x[0]),q(x[1]),i===2||i===s.length-1?N(x[2]):lk(x[2],'sit',i,'0'),q(x[3]),i===2||i===s.length-1?N(x[4]):lk(x[4],'sit',i,'1')],i===2||i===s.length-1)))+
   '<p class="repnote">As linhas abaixo do adiantamento são pontos a conferir e não somam nele. Há também <button class="lk" onclick="ctlVer(\'nrc\',\'\')">'+a.nrc.length+' recibos sem dinheiro localizado</button>, que ficam fora da conta.</p>'+
   '<h3>Fim de cada mês</h3>'+tab(['<Mês','Hospedagem futura','Cancelada, não devolvida','Adiantamento','Pago em 2025, visto só pela nota'],a.mes.map(m=>tr([T(ms(m[0])),N(m[1]),N(m[2]),N(m[3]),N(m[4])])))+
-  '<p class="repnote">Até outubro falta o que foi pago em 2025: o relatório do Erbon começa em janeiro de 2026. Omie lido em '+a.lido+'.</p>';}
+  '<p class="repnote">Até outubro falta o que foi pago em 2025: o relatório do Erbon começa em janeiro de 2026. Omie lido em '+a.lido+'.</p>'+
+  '<h3>Reservas canceladas a apurar, uma a uma, em '+a.dia[1]+'</h3>'+tab(['<Reserva','<Check-in','<Cancelada em','Recebido','Falta devolver ou justificar','<O que já se sabe','<O que houve'],
+   a.apu.map(x=>tr([T(x[0]),T(dt(x[1])),T(dt(x[2])),N(x[3]),N(x[4]),`<td class="l tx">${x[5]||'–'}</td>`,T(x[6])])).concat(tr([T(a.apu.length+' reservas'),'<td></td>','<td></td>',N(S(a.apu,3)),N(S(a.apu,4)),'<td></td>','<td></td>'],1)))+
+  '<p class="repnote">Pode ser remarcação, crédito para usar depois ou multa por cancelamento fora do prazo. Enquanto não há resposta, o valor continua no adiantamento.</p>';}
 const tRes=(L,k)=>{const o=k*5;return tab(['<Reserva','<Check-in','<Check-out','Recebido','Devolvido','Nota','Saldo','<Situação'],L.map(r=>tr([T(r[0]),T(dt(r[1])),T(dt(r[2])),N(r[3+o]),N(r[4+o]),N(r[5+o]),N(r[6+o]),T(r[7+o])])).concat(tr([T(L.length+(L.length===1?' linha':' linhas')),'<td></td>','<td></td>',N(S(L,3+o)),N(S(L,4+o)),N(S(L,5+o)),N(S(L,6+o)),'<td></td>'],1)));};
 const simples=(cab,L,g,i)=>tab(cab,L.map(g).concat(tr([T(L.length+(L.length===1?' linha':' linhas'))].concat(cab.slice(1).map((_,j)=>j===i-1?N(S(L,L._v)):'<td></td>')),1)));
 window.ctlVer=function(t,k,o){let h,H; const de=(L,i)=>L.filter(x=>x[i].slice(0,7)===k);
