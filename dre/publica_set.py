@@ -75,6 +75,7 @@ FORCA={"amana":{nz("Variável")},"topazio":{nz("Aluguel de veículos"),nz("Arren
 RE_NAOOP=re.compile(r"pagamento indevido|devolu[çc][aã]o de pagamento indevido|^reembolsos?$|^reembolso$|empr[ée]stimos? e financiamentos?|tarifas? banc[áa]ria",re.I)
 def bucket(t,g,c,cat):
     t,g,c=t.strip(),g.strip(),c.strip()
+    if t.startswith("4."): return "ir"   # provisao de IRPJ/CSLL, abaixo do EBITDA (27/12/2026)
     if re.search(r"empr[ée]stimos? e financiamentos?",cat,re.I): return "emprestimo"
     if re.search(r"^aporte|rendimentos aplica",cat,re.I): return "recnaoop"
     if RE_NAOOP.search(cat) or re.search(r"Não operacional",c,re.I): return "naoop"
