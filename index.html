@@ -1605,10 +1605,10 @@ function fcSection(pre,sid,label,prefixes){
    (D.getnet_formas). Base propria (venda/bruto ou repasse/liquido): mostra a composicao, nao soma no DFC. */
 function gnFormas(){const G=((D.getnet_formas||{})[CUR]||{})[String(MES)];if(!G||!G.itens||!G.itens.length)return '';
   const tot=G.itens.reduce((a,x)=>a+x[3],0);const pc=x=>(x/tot*100).toFixed(1).replace('.',',').replace(/^-0,0$/,'0,0')+'%';
-  let H=`<tr class="x-catrow lvl2 noclick"><td><span class="ic none"></span><i>Cartão · GetNet por forma de pagamento</i> <small class="dim">(${G.fonte})</small></td><td class="v">${fmt(tot)}</td><td class="av dim">100%</td><td class="c"></td></tr>`;
+  let H=`<tr class="x-catrow lvl2 anc-meio hs" onclick="togLvl(this,'gnf','hg')"><td><span class="ic"></span><i>Cartão · GetNet por forma de pagamento</i> <small class="dim">(${G.fonte})</small></td><td class="v">${fmt(tot)}</td><td class="av dim">100%</td><td class="c"></td></tr>`;
   const mods={};G.itens.forEach(x=>{mods[x[0]]=(mods[x[0]]||0)+x[3];});
-  Object.entries(mods).sort((a,b)=>b[1]-a[1]).forEach(([m,v])=>{H+=`<tr class="x-catrow lvl2 noclick"><td style="padding-left:34px"><span class="ic none"></span>${m}</td><td class="v">${fmt(v)}</td><td class="av dim">${pc(v)}</td><td class="c"></td></tr>`;
-    G.itens.filter(x=>x[0]===m&&x[1]).forEach(x=>{H+=`<tr class="x-catrow lvl2 noclick"><td style="padding-left:52px;color:#6b7280"><span class="ic none"></span>${x[1]} · ${x[2]} ${G.base==='líquido'?(x[2]===1?'lançamento':'lançamentos'):(x[2]===1?'venda':'vendas')}${x[4]!=null?' · taxa '+fmt(Math.abs(x[4])):''}</td><td class="v" style="color:#6b7280">${fmt(x[3])}</td><td class="av dim">${pc(x[3])}</td><td class="c"></td></tr>`;});});
+  Object.entries(mods).sort((a,b)=>b[1]-a[1]).forEach(([m,v],k)=>{const det=G.itens.some(x=>x[0]===m&&x[1]);H+=`<tr class="x-catrow lvl2 ${det?'':'noclick'} anc-meio anc-gnf hs hg" ${det?`onclick="togLvl(this,'gnf${k}','hc')"`:''}><td style="padding-left:72px"><span class="ic ${det?'':'none'}"></span>${m}</td><td class="v">${fmt(v)}</td><td class="av dim">${pc(v)}</td><td class="c"></td></tr>`;
+    G.itens.filter(x=>x[0]===m&&x[1]).forEach(x=>{H+=`<tr class="x-catrow lvl2 noclick anc-meio anc-gnf anc-gnf${k} hs hg hc"><td style="padding-left:86px;color:#6b7280"><span class="ic none"></span>${x[1]} · ${x[2]} ${G.base==='líquido'?(x[2]===1?'lançamento':'lançamentos'):(x[2]===1?'venda':'vendas')}${x[4]!=null?' · taxa '+fmt(Math.abs(x[4])):''}</td><td class="v" style="color:#6b7280">${fmt(x[3])}</td><td class="av dim">${pc(x[3])}</td><td class="c"></td></tr>`;});});
   return H;}
 /* Recebimento de vendas por meio (Tiago, 04/12/2026): pela conta em que o dinheiro entrou,
    somando os mesmos lancamentos que o clique da receita lista (coluna Banco / Conta).
@@ -1619,16 +1619,17 @@ function meioVals(m){const o=MEIOS.map(()=>0);let tot=0;
     txOf(cleanCat(cn),String(m),true).forEach(t=>{const i=MEIOS.findIndex(([n,re])=>re.test(t.b||''));if(i>=0)o[i]+=t.v;});}));
   const r=o.map(round2);return {o:r,out:round2(tot-r.reduce((a,v)=>a+v,0)),tot:round2(tot)};}
 function meioLinhas(){const v=meioVals(MES);if(!v.tot)return '';const pc=x=>v.tot?(x/v.tot*100).toFixed(1).replace('.',',')+'%':'–';
-  let H=`<tr class="x-comp lvl1"><td><span class="chv none">&nbsp;</span>Receita de vendas recebida, por meio</td><td class="v">${fmt(v.tot)}</td><td class="av dim">–</td><td class="c"></td></tr>`;
-  MEIOS.forEach(([n],i)=>{if(Math.abs(v.o[i])>.004)H+=`<tr class="x-catrow lvl2 noclick"><td><span class="ic none"></span>${n}</td><td class="v">${fmt(v.o[i])}</td><td class="av dim">${pc(v.o[i])}</td><td class="c"></td></tr>`;});
-  if(Math.abs(v.out)>.004)H+=`<tr class="x-catrow lvl2 noclick"><td><span class="ic none"></span>Outros · ajustes sem conta bancária</td><td class="v">${fmt(v.out)}</td><td class="av dim">${pc(v.out)}</td><td class="c"></td></tr>`;
+  /* fechado por padrao, abre no clique (Tiago, 28/12/2026) */
+  let H=`<tr class="x-comp lvl1" style="cursor:pointer" onclick="togLvl(this,'meio','hs')"><td><span class="chv">▸</span>Receita de vendas recebida, por meio</td><td class="v">${fmt(v.tot)}</td><td class="av dim">–</td><td class="c"></td></tr>`;
+  MEIOS.forEach(([n],i)=>{if(Math.abs(v.o[i])>.004)H+=`<tr class="x-catrow lvl2 noclick anc-meio hs"><td><span class="ic none"></span>${n}</td><td class="v">${fmt(v.o[i])}</td><td class="av dim">${pc(v.o[i])}</td><td class="c"></td></tr>`;});
+  if(Math.abs(v.out)>.004)H+=`<tr class="x-catrow lvl2 noclick anc-meio hs"><td><span class="ic none"></span>Outros · ajustes sem conta bancária</td><td class="v">${fmt(v.out)}</td><td class="av dim">${pc(v.out)}</td><td class="c"></td></tr>`;
   H+=gnFormas();
   return H;}
 function meioLinhasM(){const months=MS();const V=months.map(m=>meioVals(m));if(!V.some(v=>v.tot))return '';
-  const row=(cls,lab,a)=>{const t=a.reduce((x,y)=>x+y,0);return `<tr class="${cls}"><td class="l">${lab}</td>${a.map(x=>cellTd(x,null,null,false,null)).join('')}<td class="tt">${fmt(t)}</td><td class="av dim">–</td></tr>`;};
-  let H=row('r1','Receita de vendas recebida, por meio',V.map(v=>v.tot));
-  MEIOS.forEach(([n],i)=>{const a=V.map(v=>v.o[i]);if(a.some(x=>Math.abs(x)>.004))H+=row('r2',n,a);});
-  const out=V.map(v=>v.out);if(out.some(x=>Math.abs(x)>.004))H+=row('r2','Outros · ajustes sem conta bancária',out);
+  const row=(cls,lab,a)=>{const t=a.reduce((x,y)=>x+y,0),tit=cls!=='r3';return `<tr class="${cls}${tit?'':' anc-meiom hs'}" ${tit?`style="cursor:pointer" onclick="togLvl(this,'meiom','hs')"`:''}><td class="l">${tit?'<span class="chv">▸</span>':''}${lab}</td>${a.map(x=>cellTd(x,null,null,false,null)).join('')}<td class="tt">${fmt(t)}</td><td class="av dim">–</td></tr>`;};
+  let H=row('xm-comp lvl1','Receita de vendas recebida, por meio',V.map(v=>v.tot));
+  MEIOS.forEach(([n],i)=>{const a=V.map(v=>v.o[i]);if(a.some(x=>Math.abs(x)>.004))H+=row('r3',n,a);});
+  const out=V.map(v=>v.out);if(out.some(x=>Math.abs(x)>.004))H+=row('r3','Outros · ajustes sem conta bancária',out);
   return H;}
 function gcOper(m){   // caixa antes de investimento, emprestimo e nao operacional
   // reusa o mesmo agrupamento da matriz: investimentos 2.7/3.0 e demais 2.8/2.9
