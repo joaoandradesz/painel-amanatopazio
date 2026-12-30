@@ -1020,8 +1020,7 @@ const MD=()=>MS().filter(temDre);
 /* Ressalva do mes em andamento (Tiago, 02/12/2026): vai onde o mes aparece, na tela e no PDF.
    ponytail: a ressalva por mes e texto fixo. Quando o mes fechar ele sai de D.sem_dre e a ressalva some sozinha. */
 const AVISO_AND=m=>temDre(m)?'DRE de '+MLL[+m]+'/'+String(anoDe(m)).slice(2)+' incompleta e não auditada — classificações podem mudar':MLL[+m].replace(/^./,c=>c.toUpperCase())+'/'+String(anoDe(m)).slice(2)+' incompleto e não auditado — classificações podem mudar';
-const RESSALVA_AND={'11':'Omie lido em 23/12/2026. Na Amana, falta identificar R$ 2.359,85 de compras do cartão Bradesco e R$ 2.378,12 do Santander; o IRPJ e a CSLL da Amana são provisão calculada, a guia ainda não saiu',
- '12':'Omie lido em 23/12/2026, lançamentos até 21/12, ainda sem extrato do mês. O saldo negativo de dezembro é o do Omie, não o do banco: na Amana os pagamentos estão lançados e os recebimentos de hospedagem e de cartão ainda não'};
+const RESSALVA_AND={'12':'Omie lido em 23/12/2026, lançamentos até 21/12, ainda sem extrato do mês. O saldo negativo de dezembro é o do Omie, não o do banco: na Amana os pagamentos estão lançados e os recebimentos de hospedagem e de cartão ainda não'};
 /* nov/26 entrou na DRE em 23/12 ainda com pontos em aberto: a ressalva fica enquanto o mes estiver em RESSALVA_AND. */
 const emAnd=m=>!temDre(m)||!!RESSALVA_AND[String(m)];
 const andam=()=>MS().filter(emAnd);
@@ -1033,7 +1032,7 @@ const emAndCx=m=>!temDre(m), emAndR=m=>REGIME==='caixa'?emAndCx(m):emAnd(m);
    2025 (base caixa) e o DFC nao separam. */
 const NOTA_TS=' <b>Taxa de serviço:</b> separada da receita de hospedagem em 2026 pela planilha de taxa de serviço (relatório comercial): a taxa é cobrada do hóspede e fica toda na Amana, tirada da receita de hospedagem dela; a Topázio fatura diárias à Amana e não tem taxa. 2025 (base caixa) e o fluxo de caixa não separam.';
 /* Saida do Simples (Joao, 23/12/2026): de nov/26 em diante, na DRE e no caixa, mesmo depois do mes fechar. */
-const NOTA_SN=ms=>CUR!=='topazio'&&ms.some(m=>anoDe(m)===2026&&+m>=11)?' <b>Simples Nacional:</b> a Amana saiu do Simples Nacional em novembro/2026; as notas de novembro emitidas até 25/11 foram canceladas e reemitidas como não optante (Portal Nacional da NFS-e).':'';
+const NOTA_SN=ms=>CUR!=='topazio'&&ms.some(m=>anoDe(m)===2026&&+m>=11)?' <b>Simples Nacional:</b> a Amana saiu do Simples Nacional em novembro/2026; as notas de novembro emitidas até 25/11 foram canceladas e reemitidas como não optante (Portal Nacional da NFS-e).'+(ms.some(m=>String(m)==='11')?' <b>Novembro/26:</b> R$ 2.359,85 de compras do cartão Bradesco e R$ 2.378,12 do Santander ainda em classificação; o IRPJ e a CSLL da Amana são provisão calculada.':''):'';
 const avisoAndHtml=ms=>ms.map(m=>'<b style="color:#B91C1C">'+AVISO_AND(m)+'.</b>'+(RESSALVA_AND[String(m)]?' '+RESSALVA_AND[String(m)]+'.':'')).join(' ');
 const faixa=a=>a.length?(a.length===1?ML[a[0]]:ML[a[0]]+'–'+ML[a[a.length-1]]):'';
 const periodLong=()=>isT()?faixa(REGIME==='caixa'?MS():MD())+' 2026':MLL[+MES];
@@ -1688,7 +1687,7 @@ function renderDRE(){
   b.closest('table').classList.remove('hide');document.getElementById('dreMatrix').innerHTML='';
   const C=dreCascade(MES);const pre='dcs';let H='';avSet(C.receita);avSetM(null);
   const mg=v=>C.rl>0?` <span class="mg">${(v/C.rl*100).toFixed(1).replace('.',',')}% RL</span>`:'';
-  const sub=(l,v,m)=>`<tr class="x-sub"><td>${l}${m||''}</td><td class="v ${NC(v)}">${fmt(v)}</td>${avTd(v)}</tr>`;
+  const sub=(l,v,m)=>`<tr class="x-sub"><td>${l}${m||''}</td><td class="v ${NC(v)}">${fmt(v)}</td>${avTd(v,undefined,false,true)}</tr>`;
   H+=compRow(pre,'receita','Receita bruta',C.B.receita&&C.B.receita.cats,2);
   H+=compRow(pre,'deducoes','(–) Deduções — impostos, devoluções e taxa de cartão',C.B.deducoes&&C.B.deducoes.cats,2);
   H+=sub('= Receita líquida',C.rl);
@@ -1698,19 +1697,19 @@ function renderDRE(){
   H+=compRow(pre,'comercial','(–) Despesas comerciais',C.B.comercial&&C.B.comercial.cats,2);
   H+=compRow(pre,'admin','(–) Despesas administrativas',C.B.admin&&C.B.admin.cats,2);
   H+=compRow(pre,'pessoal','(–) Pessoal indireto <span class="sub2">administrativo, pró-labore, rescisões, passagens</span>',C.B.pessoal&&C.B.pessoal.cats,2);
-  H+=`<tr class="x-ebit big"><td>= EBITDA${mg(C.ebitda)}</td><td class="v ${NC(C.ebitda)}">${fmt(C.ebitda)}</td>${avTd(C.ebitda)}</tr>`;
+  H+=`<tr class="x-ebit big"><td>= EBITDA${mg(C.ebitda)}</td><td class="v ${NC(C.ebitda)}">${fmt(C.ebitda)}</td>${avTd(C.ebitda,undefined,false,true)}</tr>`;
   H+=`<tr class="x-comp2"><td>(–) Depreciação e amortização <span class="sub2">sem D&A — capex fora da DRE</span></td><td class="v">${fmt(0)}</td><td class="av dim">–</td></tr>`;
   H+=sub('= EBIT · resultado operacional',C.ebit,mg(C.ebit));
   H+=compRow(pre,'resfin','(±) Resultado financeiro',C.resfinCats,2);
   H+=sub('= LAIR',C.lair);
   H+=Math.abs(C.ir)>.4?compRow(pre,'ir','(–) IRPJ e CSLL <span class="sub2">provisão calculada, ainda não é guia</span>',C.B.ir.cats,2):`<tr class="x-comp2"><td>(–) IRPJ / CSLL <span class="sub2">no Simples, dentro do DAS</span></td><td class="v">${fmt(0)}</td><td class="av dim">–</td></tr>`;
-  H+=`<tr class="x-ll"><td>= LUCRO LÍQUIDO${mg(C.ll)}</td><td class="v ${NC(C.ll)}">${fmt(C.ll)}</td>${avTd(C.ll)}</tr>`;
+  H+=`<tr class="x-ll"><td>= LUCRO LÍQUIDO${mg(C.ll)}</td><td class="v ${NC(C.ll)}">${fmt(C.ll)}</td>${avTd(C.ll,undefined,false,true)}</tr>`;
   H+=`<tr class="xsep"><td colspan="3">Abaixo do EBITDA — capex e não operacional</td></tr>`;
   H+=compRow(pre,'investimentos','(–) Investimentos (capex)',C.B.investimentos&&C.B.investimentos.cats,2);
   H+=compRow(pre,'emprestimo','(\u2013) Empr\u00e9stimo <span class="sub2">pagamento de principal, n\u00e3o \u00e9 despesa nem investimento</span>',C.B.emprestimo&&C.B.emprestimo.cats,2);
   H+=compRow(pre,'recnaoop','(+) Receita n\u00e3o operacional <span class="sub2">aportes de s\u00f3cios e rendimento de aplica\u00e7\u00e3o</span>',C.B.recnaoop&&C.B.recnaoop.cats,2);
   H+=compRow(pre,'naoop','(±) Não operacional <span class="sub2">itens fora da operação e seus reembolsos</span>',C.B.naoop&&C.B.naoop.cats,2);
-  H+=`<tr class="x-result"><td>= Resultado após investimentos e não operacional</td><td class="v ${NC(C.res)}">${fmt(C.res)}</td>${avTd(C.res)}</tr>`;
+  H+=`<tr class="x-result"><td>= Resultado após investimentos e não operacional</td><td class="v ${NC(C.res)}">${fmt(C.res)}</td>${avTd(C.res,undefined,false,true)}</tr>`;
   b.innerHTML=H;
   document.getElementById('dreNote').innerHTML=`<b>DRE gerencial · ${anoDe(MES)===2025?'base caixa (extrato)':'competência'} · ${mesLongo(MES)}.</b>${emAnd(MES)?' '+avisoAndHtml([MES]):''} Receita → lucro bruto → EBITDA → lucro líquido, com margem sobre a receita líquida. Investimentos e itens não operacionais ficam abaixo da linha. Clique na setinha para abrir as categorias e os lançamentos.${NOTA_TS}${NOTA_SN([MES])}${String(MES)==='8'?' <b>Agosto</b> foi montada direto da base do Omie (títulos pela data de emissão, mais os lançamentos avulsos de conta corrente, puxados em 02/10/2026), com as contas de controle de adiantamento e reversão fora, como o próprio Omie faz. A Topázio deixou de faturar em maio/2026 — daí a receita bruta dela ser só frigobar e serviços extras, e o repasse da Amana aparecer como adiantamento de venda de reservas.':''}${notaElim()}`;
 }
@@ -2320,6 +2319,9 @@ function pdocBuild(){
     if(cards) b.appendChild(cards); if(t) b.appendChild(t.cloneNode(true)); }
   /* padrao fixo: novidade entra sempre no fim (Tiago, 23/12/2026) */
   bloco('O que mudou no mês','Categoria a categoria, contra o mês anterior',[cl('#mudB .mudg'),cl('#mudB > table'),cl('#mudB > .repnote')]);
+  const NF=AND.length?'':NOTA_SN(isT()?MD():[MES]);
+  if(NF) bloco('Notas do mês','O que é bom saber ao ler os números',[(()=>{const p=document.createElement('p');p.className='repnote';
+    p.style.cssText='font-size:13px;color:#111827;line-height:1.7';p.innerHTML=NF.replace(' <b>Novembro/26','<br><b>Novembro/26');return p;})()]);
   /* trava: se algum bloco ainda passar da pagina, reduz ate caber em vez de cortar */
   [...doc.querySelectorAll('.pg-b')].forEach(b=>{
     if(b.scrollHeight<=b.clientHeight+1) return;
