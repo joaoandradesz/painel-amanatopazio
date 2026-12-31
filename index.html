@@ -709,6 +709,15 @@ td.av.neg,i.avin.neg{color:#C0392B}
 .pdoc .pg-b .kpis{display:grid!important;grid-template-columns:repeat(4,1fr);gap:7mm;margin:0!important}
 .pdoc .pg-b .kpi{box-shadow:none!important;border:1px solid var(--g200)!important;padding:4mm!important}
 .pdoc .pg-b .waterfall svg{max-height:88mm}
+/* 30/12/2026: a folha nao depende da largura da tela de quem exporta */
+.pdoc .pg-b .kpis:has(> .kpi:nth-child(9):last-child) .kpi.accent{grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
+.pdoc .pg-b .kpis:has(> .kpi:nth-child(9):last-child) .kpi.accent .v{font-size:34px;margin-top:12px}
+.pdoc .pg-b .mudg{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7mm!important;margin:0 0 4mm!important}
+.pdoc .pg-b .mudg h3{font-size:11px!important;margin:0 0 2mm!important}
+.pdoc .pg-b .mudt th:first-child,.pdoc .pg-b .mudt td:first-child{width:auto!important}
+.pdoc .pg-b .mudt th:not(:first-child),.pdoc .pg-b .mudt td:not(:first-child){width:17mm!important;display:table-cell!important}
+.pdoc .pg-b .mudt .mq{font-size:6.8px!important;line-height:1.3!important;margin-top:0!important}
+.pdoc .pg-b .aperta td{padding-top:1.7px!important;padding-bottom:1.7px!important}
 .pdoc .pg-b .pz-grid{grid-template-columns:230px 1fr!important;align-items:center;gap:8mm!important}
 .pdoc .pg-b .pz-chart svg{max-height:62mm}
 .pdoc .pg-b .pz-leg{grid-template-columns:1fr 1fr!important;font-size:8px!important;gap:2mm 6mm!important}
@@ -2252,11 +2261,11 @@ function pdocBuild(){
      enche a coluna da esquerda, depois a da direita, depois vira a folha */
   if(!document.getElementById('pdoc2css')) document.head.insertAdjacentHTML('beforeend',
     '<style id="pdoc2css">.pdoc2{display:flex;gap:7mm;align-items:flex-start}.pdoc2>div{flex:1 1 0;min-width:0}.pdoc2 table{width:100%}</style>');
-  function tabela2(src,tit,sub){
-    if(!src) return;
+  function tabela2(src,tit,sub,aperta){
+    if(!src) return; const f0=doc.children.length;
     const tbl=src.matches('table')?src:src.querySelector('table'); if(!tbl||!tbl.tBodies[0]) return;
     const rows=[...tbl.tBodies[0].rows];
-    const molde=()=>{ const t=tbl.cloneNode(false); if(tbl.tHead) t.appendChild(tbl.tHead.cloneNode(true));
+    const molde=()=>{ const t=tbl.cloneNode(false); if(aperta) t.classList.add('aperta'); if(tbl.tHead) t.appendChild(tbl.tHead.cloneNode(true));
       [...tbl.querySelectorAll('colgroup')].forEach(c=>t.appendChild(c.cloneNode(true)));
       t.appendChild(document.createElement('tbody')); return t; };
     let b,cols,ci,cont=false;
@@ -2274,6 +2283,10 @@ function pdocBuild(){
         if(ci===0) ci=1; else nova();
         cols[ci].tBodies[0].appendChild(abre(r)); n=1; } });
     if(!cols[1].tBodies[0].rows.length) cols[1].parentElement.style.visibility='hidden';
+    /* sobrou folha com meia duzia de linhas: refaz com a linha mais justa em vez de deixar a folha vazia */
+    const vis=t=>[...t.tBodies[0].rows].filter(r=>r.offsetHeight).length;
+    if(!aperta&&doc.children.length-f0>1&&vis(cols[0])+vis(cols[1])<=8){
+      while(doc.children.length>f0) doc.lastChild.remove(); tabela2(src,tit,sub,true); }
   }
   const cl=sel=>{const e=document.querySelector(sel); return e?e.cloneNode(true):null;};
   const viz=sel=>{const e=document.querySelector(sel);
@@ -2318,10 +2331,10 @@ function pdocBuild(){
     const b=page('Orçado × realizado','Orçamento da pousada confrontado com o realizado, linha a linha no plano de contas gerencial');
     if(cards) b.appendChild(cards); if(t) b.appendChild(t.cloneNode(true)); }
   /* padrao fixo: novidade entra sempre no fim (Tiago, 23/12/2026) */
-  bloco('O que mudou no mês','Categoria a categoria, contra o mês anterior',[cl('#mudB .mudg'),cl('#mudB > table'),cl('#mudB > .repnote')]);
+  /* as notas do mes vao no pe da mesma folha */
   const NF=AND.length?'':NOTA_SN(isT()?MD():[MES]);
-  if(NF) bloco('Notas do mês','O que é bom saber ao ler os números',[(()=>{const p=document.createElement('p');p.className='repnote';
-    p.style.cssText='font-size:13px;color:#111827;line-height:1.7';p.innerHTML=NF.replace(' <b>Novembro/26','<br><b>Novembro/26');return p;})()]);
+  bloco('O que mudou no mês','Categoria a categoria, contra o mês anterior',[cl('#mudB .mudg'),cl('#mudB > table'),cl('#mudB > .repnote'),
+    NF?(()=>{const p=document.createElement('p');p.className='repnote';p.innerHTML='<b>Notas do mês.</b>'+NF.replace(' <b>Novembro/26','<br><b>Novembro/26');return p;})():null]);
   /* trava: se algum bloco ainda passar da pagina, reduz ate caber em vez de cortar */
   [...doc.querySelectorAll('.pg-b')].forEach(b=>{
     if(b.scrollHeight<=b.clientHeight+1) return;
